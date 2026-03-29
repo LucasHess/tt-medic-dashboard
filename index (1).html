@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TT Medic — Finance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#F0F4F8;color:#1A3A5C;min-height:100vh;}
+
+/* ── NAV ── */
+.nav{background:#1A3A5C;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.nav-title{color:#fff;font-size:15px;font-weight:700;}
+.nav-right{display:flex;align-items:center;gap:10px;}
+.nav-badge{font-size:11px;padding:3px 12px;border-radius:20px;background:#2E6DA4;color:#B5D4F4;font-weight:600;}
+.nav-date{font-size:11px;color:#9DC3E6;}
+
+/* ── TABS ── */
+.tab-bar{background:#fff;border-bottom:2px solid #D6E4F0;padding:0 24px;display:flex;gap:0;overflow-x:auto;}
+.tab-btn{padding:13px 20px;font-size:13px;font-weight:700;color:#607080;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:.15s;background:none;border-top:none;border-left:none;border-right:none;}
+.tab-btn:hover{color:#1A3A5C;}
+.tab-btn.on{color:#1A3A5C;border-bottom-color:#1A3A5C;}
+
+/* ── UPLOAD BAR ── */
+.upload-bar{background:#fff;border-bottom:1px solid #D6E4F0;padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.upload-bar.dragover{background:#EBF3FB;}
+.upload-lbl{font-size:13px;font-weight:700;color:#1A3A5C;}
+.upload-hint{font-size:12px;color:#607080;flex:1;min-width:140px;}
+.btn-p{padding:7px 16px;background:#2E6DA4;color:#fff;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:none;}
+.btn-p:hover{background:#1A3A5C;}
+.btn-o{padding:7px 14px;background:transparent;color:#2E6DA4;border:1.5px solid #2E6DA4;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;}
+.btn-o:hover{background:#EBF3FB;}
+.btn-s{padding:7px 14px;background:#1E7145;color:#fff;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:none;}
+.btn-s:hover{background:#145030;}
+#fi1,#fi2,#fi3{display:none;}
+.prog{height:3px;background:#D6E4F0;border-radius:3px;overflow:hidden;width:100%;display:none;}
+.prog-bar{height:100%;background:#2E6DA4;width:0;transition:width .4s;}
+.status{padding:8px 24px;font-size:12px;display:none;border-left:4px solid;}
+.ok{background:#EAF3DE;color:#1E7145;border-color:#1E7145;}
+.info{background:#EBF3FB;color:#1A3A5C;border-color:#2E6DA4;}
+.err{background:#FCEBEB;color:#C00000;border-color:#C00000;}
+
+/* ── PANELS ── */
+.panel{display:none;max-width:1280px;margin:0 auto;padding:20px 24px;}
+.panel.on{display:block;}
+.sec-lbl{font-size:11px;font-weight:700;color:#607080;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;margin-top:20px;}
+
+/* ── KPI ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:4px;}
+.kpi{background:#fff;border-radius:8px;padding:12px 14px;border:1px solid #E0EAF4;}
+.kpi-l{font-size:10px;color:#607080;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.kpi-v{font-size:20px;font-weight:700;}
+.kpi-s{font-size:11px;margin-top:3px;color:#607080;}
+.cbl{color:#1A3A5C;}.cgr{color:#1E7145;}.crd{color:#C00000;}.camb{color:#C55A11;}
+
+/* ── ENTITY PILLS ── */
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 12px;}
+.pill{font-size:12px;padding:5px 14px;border-radius:20px;border:1px solid #C0D4E8;background:#F0F4F8;color:#2E6DA4;cursor:pointer;font-weight:600;}
+.pill:hover{background:#D6E4F0;}
+.pill.on{background:#1A3A5C;color:#fff;border-color:#1A3A5C;}
+
+/* ── CARDS / GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.g3{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;}
+.g1{margin-bottom:14px;}
+.card{background:#fff;border-radius:10px;padding:16px 18px;border:1px solid #D6E4F0;}
+.card-t{font-size:11px;font-weight:700;color:#607080;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;}
+.leg-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px;font-size:11px;color:#607080;}
+.leg-row span{display:flex;align-items:center;gap:4px;}
+.leg{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+
+/* ── TABLES ── */
+.tcard{background:#fff;border-radius:10px;border:1px solid #D6E4F0;margin-bottom:16px;overflow:hidden;}
+.thead{background:#1A3A5C;padding:11px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.thead-t{color:#fff;font-size:13px;font-weight:700;}
+.tscroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:#EBF3FB;color:#1A3A5C;padding:7px 10px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #D6E4F0;white-space:nowrap;}
+th.r,td.r{text-align:right;}
+td{padding:6px 10px;border-bottom:1px solid #F0F4F8;white-space:nowrap;}
+tr.sub td{background:#D6E4F0;font-weight:700;}
+tr.tot td{background:#9DC3E6;font-weight:700;}
+tr.pos td.delta{color:#1E7145;font-weight:700;}
+tr.neg-row td.delta{color:#C00000;font-weight:700;}
+.neg{color:#C00000;}
+.inp{width:100%;padding:4px 6px;border:1px solid #C0D4E8;border-radius:4px;font-size:12px;text-align:right;background:#FAFCFF;}
+.inp:focus{outline:none;border-color:#2E6DA4;}
+.sel-sm{padding:4px 8px;font-size:12px;border:1px solid #C0D4E8;border-radius:4px;background:#fff;color:#1A3A5C;}
+
+/* ── CASHFLOW SPECIFIC ── */
+.cf-week-hdr{font-size:10px;text-align:center;white-space:nowrap;}
+.cf-cat{background:#EBF3FB;font-weight:700;font-size:11px;}
+.cf-tot{background:#9DC3E6;font-weight:700;}
+.cf-sub{background:#D6E4F0;font-weight:700;}
+.cf-pos{color:#1E7145;font-weight:700;}
+.cf-neg{color:#C00000;}
+.cf-inp{width:72px;padding:3px 5px;border:1px solid #D6E4F0;border-radius:3px;font-size:11px;text-align:right;background:#fff;}
+.cf-inp:focus{outline:none;border-color:#2E6DA4;}
+
+/* ── BADGES ── */
+.badge-pos{background:#EAF3DE;color:#1E7145;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;}
+.badge-neg{background:#FCEBEB;color:#C00000;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;}
+.badge-warn{background:#FAEEDA;color:#633806;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;}
+
+/* ── FOOTER ── */
+.footer{text-align:center;padding:20px;font-size:11px;color:#9DC3E6;background:#1A3A5C;margin-top:24px;}
+
+@media(max-width:680px){.g2,.g3{grid-template-columns:1fr;}.nav{padding:10px 14px;}.panel{padding:14px;}}
+</style>
+</head>
+<body>
+
+<style>
+#pwOverlay{position:fixed;inset:0;background:#1A3A5C;z-index:9999;display:flex;align-items:center;justify-content:center;}
+.pw-card{background:#fff;border-radius:12px;padding:40px 44px;width:360px;text-align:center;box-shadow:0 4px 32px rgba(0,0,0,.25);}
+.pw-logo{font-size:13px;font-weight:700;color:#607080;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.pw-title{font-size:22px;font-weight:700;color:#1A3A5C;margin-bottom:4px;}
+.pw-sub{font-size:13px;color:#607080;margin-bottom:28px;}
+.pw-input{width:100%;padding:11px 14px;border:1.5px solid #C0D4E8;border-radius:8px;font-size:15px;text-align:center;letter-spacing:.15em;outline:none;margin-bottom:12px;box-sizing:border-box;}
+.pw-input:focus{border-color:#2E6DA4;}
+.pw-btn{width:100%;padding:11px;background:#2E6DA4;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;}
+.pw-btn:hover{background:#1A3A5C;}
+.pw-err{font-size:12px;color:#C00000;min-height:18px;}
+.pw-hint{font-size:11px;color:#B0B8C4;margin-top:16px;}
+</style>
+
+<div id="pwOverlay">
+  <div class="pw-card">
+    <div class="pw-logo">TT Medic Konzern</div>
+    <div class="pw-title">Finance Dashboard</div>
+    <div class="pw-sub">Bitte Passwort eingeben</div>
+    <input class="pw-input" type="password" id="pwInput" placeholder="••••••••"
+      onkeydown="if(event.key==='Enter')checkPw()" autofocus />
+    <button class="pw-btn" onclick="checkPw()">Anmelden</button>
+    <div class="pw-err" id="pwErr"></div>
+    <div class="pw-hint">Bei Fragen: Finance Team TT Medic</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // SHA-256 hash of password — change this to set a new password
+  // Current password: TTMedic2026!
+  const PW_HASH = '918ad8669484a273853f7abacb4288feaadc6d7aa293be39aea14c9a0803883e';
+
+  async function sha256(str){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+
+  async function checkPw(){
+    const val = document.getElementById('pwInput').value;
+    const hash = await sha256(val);
+    if(hash === PW_HASH){
+      document.getElementById('pwOverlay').style.display='none';
+      sessionStorage.setItem('ttm_auth','1');
+    } else {
+      const err = document.getElementById('pwErr');
+      err.textContent = 'Falsches Passwort. Bitte erneut versuchen.';
+      document.getElementById('pwInput').value='';
+      document.getElementById('pwInput').focus();
+      setTimeout(()=>err.textContent='', 3000);
+    }
+  }
+  window.checkPw = checkPw;
+
+  // Auto-unlock if already authenticated this session
+  if(sessionStorage.getItem('ttm_auth')==='1'){
+    document.addEventListener('DOMContentLoaded',()=>{
+      const ov=document.getElementById('pwOverlay');
+      if(ov)ov.style.display='none';
+    });
+  }
+})();
+</script>
+
+
+<!-- NAV -->
+<div class="nav">
+  <span class="nav-title">TT Medic Konzern — Finance Dashboard</span>
+  <div class="nav-right">
+    <span class="nav-date" id="navDate"></span>
+    <span class="nav-badge" id="globalBadge">Beispieldaten</span>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn on" onclick="showTab(0)">P&amp;L Übersicht</button>
+  <button class="tab-btn" onclick="showTab(1)">Umsatz pro Kunde</button>
+  <button class="tab-btn" onclick="showTab(2)">Materialkostenquote</button>
+  <button class="tab-btn" onclick="showTab(3)">13-Wochen-Cashflow</button>
+  <button class="tab-btn" onclick="showTab(4)" style="color:#1E7145;font-weight:700;">🤖 Claude Analyse</button>
+</div>
+
+<!-- UPLOAD BAR TAB 1 — P&L -->
+<div class="upload-bar" id="ub0" style="background:#EAF3DE;border-bottom:1px solid #C0DD97;">
+  <span style="font-size:13px;font-weight:700;color:#1E7145;">&#10003; Daten eingebettet</span>
+  <span class="upload-hint" id="uh0" style="color:#1E7145;">TT Medic Konzernabschluss 2025 — Umsatz &amp; Budget 2026 eingebettet</span>
+  <label class="btn-p" for="fi1" style="background:#607080;font-size:11px;padding:5px 12px;">Neue Datei laden</label>
+  <input type="file" id="fi1" accept=".xlsx,.xls">
+  <div class="prog" id="pr0"><div class="prog-bar" id="pb0"></div></div>
+</div>
+<!-- UPLOAD BAR TAB 2 — Umsatz/Kunde -->
+<div class="upload-bar" id="ub1" style="display:none;background:#EAF3DE;border-bottom:1px solid #C0DD97;">
+  <span style="font-size:13px;font-weight:700;color:#1E7145;">&#10003; Daten eingebettet</span>
+  <span class="upload-hint" id="uh1" style="color:#1E7145;">Umsatz pro Kunde Budget 2026 &amp; IST Jan–Feb eingebettet</span>
+  <label class="btn-p" for="fi2" style="background:#607080;font-size:11px;padding:5px 12px;">Neue Datei laden</label>
+  <input type="file" id="fi2" accept=".xlsx,.xls">
+  <div class="prog" id="pr1"><div class="prog-bar" id="pb1"></div></div>
+</div>
+<!-- UPLOAD BAR TAB 3 — Materialquote -->
+<div class="upload-bar" id="ub2" style="display:none;background:#EAF3DE;border-bottom:1px solid #C0DD97;">
+  <span style="font-size:13px;font-weight:700;color:#1E7145;">&#10003; Daten eingebettet</span>
+  <span class="upload-hint" id="uh2" style="color:#1E7145;">Materialkostenquoten Budget 2026 eingebettet</span>
+  <label class="btn-p" for="fi3" style="background:#607080;font-size:11px;padding:5px 12px;">Neue Datei laden</label>
+  <input type="file" id="fi3" accept=".xlsx,.xls">
+  <div class="prog" id="pr2"><div class="prog-bar" id="pb2"></div></div>
+</div></div>
+</div>
+<!-- UPLOAD BAR TAB 4 — Cashflow -->
+<div class="upload-bar" id="ub3" style="display:none;background:#EAF3DE;border-bottom:1px solid #C0DD97;">
+  <span style="font-size:13px;font-weight:700;color:#1E7145;">&#10003; Daten eingebettet</span>
+  <span class="upload-hint" id="uh3" style="color:#1E7145;">13-Wochen-Cashflow TTM Gruppe KW 13–25 eingebettet</span>
+  <label class="btn-p" for="fi4" style="background:#607080;font-size:11px;padding:5px 12px;">Neue Datei laden</label>
+  <input type="file" id="fi4" accept=".xlsx,.xls">
+  <div class="prog" id="pr3"><div class="prog-bar" id="pb3"></div></div>
+</div></div>
+</div>
+<div class="status" id="statusBar"></div>
+
+<!-- ════════════════════════════════════════════════════════
+     TAB 1 — P&L
+════════════════════════════════════════════════════════ -->
+<div class="panel on" id="tab0">
+  <div class="sec-lbl" id="plSecLbl">KPI Übersicht — Konzern IST 2025</div>
+  <div class="kpi-row" id="plKpi"></div>
+  <div class="pills" id="plPills"></div>
+  <div class="g3">
+    <div class="card"><div class="card-t">Umsatz nach Entität (EUR)</div><div style="position:relative;width:100%;height:240px;"><canvas id="cUms"></canvas></div></div>
+    <div class="card"><div class="card-t" id="kostenT">Kostenstruktur Konzern</div><div style="position:relative;width:100%;height:240px;"><canvas id="cKost"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-t">EBITDA &amp; EBIT nach Entität (EUR)</div>
+      <div class="leg-row"><span><span class="leg" style="background:#1E7145"></span>EBITDA</span><span><span class="leg" style="background:#2E6DA4"></span>EBIT</span></div>
+      <div style="position:relative;width:100%;height:210px;"><canvas id="cEbi"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-t">Rohergebnis-Marge % je Entität</div>
+      <div class="leg-row"><span><span class="leg" style="background:#1E7145"></span>≥60%</span><span><span class="leg" style="background:#2E6DA4"></span>≥40%</span><span><span class="leg" style="background:#C55A11"></span>&lt;40%</span></div>
+      <div style="position:relative;width:100%;height:210px;"><canvas id="cMrg"></canvas></div>
+    </div>
+  </div>
+  <div class="card g1">
+    <div class="card-t">P&amp;L Brücke — Umsatz → EBT</div>
+    <div class="leg-row"><span><span class="leg" style="background:#2E6DA4"></span>Summenposten</span><span><span class="leg" style="background:#1E7145"></span>positiv</span><span><span class="leg" style="background:#C00000"></span>negativ</span></div>
+    <div style="position:relative;width:100%;height:250px;"><canvas id="cWf"></canvas></div>
+  </div>
+  <div class="tcard">
+    <div class="thead"><span class="thead-t">Adj. Management GuV — <span id="plEntName">Konzern</span></span>
+      <select class="sel-sm" id="plEntSel" onchange="plSelChange()"></select>
+    </div>
+    <div class="tscroll"><table id="plTbl"></table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     TAB 2 — UMSATZ PRO KUNDE
+════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab1">
+  <div class="sec-lbl">Umsatz pro Kunde — IST vs. Budget</div>
+  <div class="kpi-row" id="custKpi"></div>
+  <div class="pills" id="custPills"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:12px;font-weight:700;color:#607080;text-transform:uppercase;letter-spacing:.05em;" id="custChartLbl">Top 10 Kunden</span>
+      <span style="font-size:11px;color:#607080;" id="custChartSub"></span>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button onclick="setCustView(10)"  id="btn10"  style="padding:4px 14px;font-size:12px;font-weight:700;border-radius:20px;border:1px solid #1A3A5C;background:#1A3A5C;color:#fff;cursor:pointer;">Top 10</button>
+      <button onclick="setCustView(20)"  id="btn20"  style="padding:4px 14px;font-size:12px;font-weight:700;border-radius:20px;border:1px solid #C0D4E8;background:#F0F4F8;color:#2E6DA4;cursor:pointer;">Top 20</button>
+      <button onclick="setCustView(999)" id="btnAll" style="padding:4px 14px;font-size:12px;font-weight:700;border-radius:20px;border:1px solid #C0D4E8;background:#F0F4F8;color:#2E6DA4;cursor:pointer;">Alle</button>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="card-t" id="cCustBarT">IST Jan–Feb vs. Budget YTD — Top 10 (TEUR)</div><div id="cCustBarWrap" style="position:relative;width:100%;height:340px;"><canvas id="cCustBar"></canvas></div></div>
+    <div class="card">
+      <div class="card-t" id="cCustPctT">Abweichung IST vs. Budget YTD — Top 10 (%)</div>
+      <div id="cCustPctWrap" style="position:relative;width:100%;height:340px;"><canvas id="cCustPct"></canvas></div>
+    </div>
+  </div>
+  <div class="tcard">
+    <div class="thead">
+      <span class="thead-t">Kundentabelle — <span id="custEntName">Konzern</span></span>
+      <div style="display:flex;gap:8px;">
+        <select class="sel-sm" id="custEntSel" onchange="custSelChange()"></select>
+        <button class="btn-s" onclick="addCustomer()">+ Kunde</button>
+      </div>
+    </div>
+    <div class="tscroll"><table id="custTbl"></table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     TAB 3 — MATERIALKOSTENQUOTE
+════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab2">
+  <div class="sec-lbl">Materialkostenquote pro Kunde — IST vs. Budget</div>
+  <div class="kpi-row" id="matKpi"></div>
+  <div class="pills" id="matPills"></div>
+  <div class="g2">
+    <div class="card"><div class="card-t">Materialkostenquote IST vs. Budget (%)</div><div style="position:relative;width:100%;height:260px;"><canvas id="cMatBar"></canvas></div></div>
+    <div class="card">
+      <div class="card-t">Abweichung vom Budget (PP)</div>
+      <div style="position:relative;width:100%;height:260px;"><canvas id="cMatDev"></canvas></div>
+    </div>
+  </div>
+  <div class="tcard">
+    <div class="thead">
+      <span class="thead-t">Materialkostenquote — <span id="matEntName">Konzern</span></span>
+      <div style="display:flex;gap:8px;">
+        <select class="sel-sm" id="matEntSel" onchange="matSelChange()"></select>
+        <button class="btn-s" onclick="addMatCustomer()">+ Kunde</button>
+      </div>
+    </div>
+    <div class="tscroll"><table id="matTbl"></table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     TAB 4 — 13-WOCHEN-CASHFLOW
+════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab3">
+  <div class="sec-lbl">13-Wochen-Cashflow-Forecast — TTM Gruppe | KW 13–25 | Beträge in Mio. EUR</div>
+  <div class="kpi-row" id="cfKpi"></div>
+  <div class="g2" style="margin-top:16px;">
+    <div class="card"><div class="card-t">Kumulierter Cashflow (EUR)</div><div style="position:relative;width:100%;height:240px;"><canvas id="cCfLine"></canvas></div></div>
+    <div class="card"><div class="card-t">Wöchentlicher Net-Cashflow (EUR)</div><div style="position:relative;width:100%;height:240px;"><canvas id="cCfBar"></canvas></div></div>
+  </div>
+  <div class="tcard">
+    <div class="thead">
+      <span class="thead-t">13-Wochen-Forecast — Eingabe &amp; Übersicht</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select class="sel-sm" id="cfEntSel" onchange="cfSelChange()"></select>
+        <button class="btn-s" onclick="exportCfExcel()">Excel Export</button>
+      </div>
+    </div>
+    <div class="tscroll"><table id="cfTbl"></table></div>
+  </div>
+  <p style="font-size:11px;color:#607080;padding:4px 0 8px;">Alle Felder sind editierbar — Änderungen aktualisieren Charts und KPIs sofort.</p>
+</div>
+
+<div class="footer">TT Medic Konzern · Finance Dashboard · Alle Daten werden lokal im Browser verarbeitet · Keine Daten verlassen dieses Gerät</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// GLOBAL STATE
+// ══════════════════════════════════════════════════════════
+const SUBTOTALS=new Set(['Gesamtleistung','Rohergebnis']);
+const TOTALS=new Set(['EBITDA','EBITA','EBIT','EBT','Ergebnis nach Steuern']);
+
+const ENT_NAMES=['TT medic Holding GmbH','TT medic GmbH','Hubertus Goller Gesellschaft m.b.H.','Gebrüder Renggli AG','j. Söllner AG','Söllner-Schlender GmbH & Co KG','Michael Lundbech A/S','Konzern (Summe)'];
+const ENT_SHORT=['Holding','TT medic','Goller','Renggli','Söllner AG','Schlender','Lundbech','Konzern'];
+
+const DEMO_PL=[
+  {l:'1. Umsatzerlöse',            v:[null,null,9815215.63,17944831.92,8811430.24,16933.25,1990002.74,38578413.78]},
+  {l:'2. Bestandsveränderung',     v:[null,null,-310356.35,959884.91,40455.02,null,-175460.34,514523.24]},
+  {l:'Gesamtleistung',             v:[null,null,9504859.28,18904716.83,8851885.26,16933.25,1814542.40,39092937.02]},
+  {l:'3. Materialaufwand',         v:[null,523.54,-2593036.77,-7585940.77,-1877178.58,-34.49,-355777.85,-12411444.92]},
+  {l:'4. Aktivierte Eigenleist.',  v:[null,null,null,null,4832.12,null,null,4832.12]},
+  {l:'Rohergebnis',                v:[null,523.54,6911822.51,11318776.06,6979538.80,16898.76,1458764.55,26686324.22]},
+  {l:'5. Personalaufwand',         v:[-723866.76,-270810.94,-2242410.90,-7491054.46,-3663637.21,null,-1038658.84,-15430439.11]},
+  {l:'6. Sonst. betr. Aufwend.',   v:[-343790.81,-10415.70,-923533.41,-1152168.26,-730683.93,-36808.06,-417566.15,-3614966.32]},
+  {l:'7. Sonst. betr. Erträge',    v:[72459.46,8769.69,332347.34,360126.98,106884.09,null,54854.02,935441.58]},
+  {l:'EBITDA',                     v:[-995198.11,-271933.41,4078225.54,3035680.32,2692101.75,-19909.30,57393.58,8576360.37]},
+  {l:'8.1 Abschreibungen',         v:[-480.66,-15671.05,-383489.16,-608116.11,-827151.10,-127343.00,-58238.63,-2020489.71]},
+  {l:'EBITA',                      v:[-995678.77,-287604.46,3694736.38,2427564.21,1864950.65,-147252.30,-845.05,6555870.66]},
+  {l:'EBIT',                       v:[-995678.77,-287604.46,3694736.38,2427564.21,1864950.65,-147252.30,-845.05,6555870.66]},
+  {l:'9. Eliminierung außerord.',  v:[-1468908.22,-644912.70,-786722.71,-1722560.41,-220271.74,null,null,-4843375.78]},
+  {l:'10. Zinserträge',            v:[42686.95,-2767.11,62.36,1.05,24648.33,null,null,64631.58]},
+  {l:'11. Zinsaufwendungen',       v:[-4379804.70,-32662.35,-85408.72,-80129.27,null,null,-15484.51,-4593489.55]},
+  {l:'EBT',                        v:[-6801704.74,-967946.62,2822667.31,624875.58,1669327.24,-147252.30,-16329.56,-2816363.09]},
+  {l:'12. Steuern',                v:[-500,-4928.71,-15.60,217093.64,-343663.41,-2779,null,-134793.08]},
+  {l:'Ergebnis nach Steuern',      v:[-6802204.74,-972875.33,2822651.71,841969.22,1325663.83,-150031.30,-16329.56,-2951156.17]},
+];
+
+// Customer data per entity [0..6]
+const DEMO_CUST = [[], [], [{"name": "BAXTER", "ist": 1556189, "budget": 7969245, "budYtd": 1328208, "cogs": 323407, "cogsB": 307060, "cm": 1232782, "cmB": 1021148, "cogsP": 20.78, "cogsPB": 23.12}, {"name": "TOOLING", "ist": 1450, "budget": 1344850, "budYtd": 224142, "cogs": 1160, "cogsB": 179313, "cm": 290, "cmB": 44828, "cogsP": 80.0, "cogsPB": 80.0}, {"name": "CROMA", "ist": 58173, "budget": 1054590, "budYtd": 175765, "cogs": 18615, "cogsB": 40647, "cm": 39558, "cmB": 135118, "cogsP": 32.0, "cogsPB": 23.13}, {"name": "ROMER LABS", "ist": 39686, "budget": 290302, "budYtd": 48384, "cogs": 19288, "cogsB": 23496, "cm": 20398, "cmB": 24888, "cogsP": 48.6, "cogsPB": 48.56}, {"name": "B.Braun - visuelle Kontrolle / Vereinzelung", "ist": 11392, "budget": 209000, "budYtd": 34833, "cogs": 3645, "cogsB": 11147, "cm": 7747, "cmB": 23687, "cogsP": 32.0, "cogsPB": 32.0}, {"name": "MacroArray - Cartridge (CNC-Modul)", "ist": 0, "budget": 52230, "budYtd": 8705, "cogs": 0, "cogsB": 2786, "cm": 0, "cmB": 5919, "cogsP": 0, "cogsPB": 32.0}, {"name": "Pumpen", "ist": 23546, "budget": 24000, "budYtd": 4000, "cogs": 7535, "cogsB": 1280, "cm": 16011, "cmB": 2720, "cogsP": 32.0, "cogsPB": 32.0}, {"name": "Others", "ist": 10496, "budget": 0, "budYtd": 0, "cogs": 0, "cogsB": 0, "cm": 10496, "cmB": 0, "cogsP": 0.0, "cogsPB": 0}], [{"name": "Karl Storz", "ist": 1004787, "budget": 4660331, "budYtd": 776722, "cogs": 69162, "cogsB": 167451, "cm": 935625, "cmB": 609271, "cogsP": 6.88, "cogsPB": 21.56}, {"name": "Alcon", "ist": 641190, "budget": 3345807, "budYtd": 557634, "cogs": 57929, "cogsB": 77108, "cm": 583261, "cmB": 480527, "cogsP": 9.03, "cogsPB": 13.83}, {"name": "Ivoclar", "ist": 341719, "budget": 2312489, "budYtd": 385415, "cogs": 90322, "cogsB": 120170, "cm": 251397, "cmB": 265245, "cogsP": 26.43, "cogsPB": 31.18}, {"name": "Henke-Sass, Wolf", "ist": 294139, "budget": 2018179, "budYtd": 336363, "cogs": 88229, "cogsB": 102477, "cm": 205910, "cmB": 233886, "cogsP": 30.0, "cogsPB": 30.47}, {"name": "Eurofins-Inpac (Brainlab)", "ist": 51381, "budget": 826962, "budYtd": 137827, "cogs": 13681, "cogsB": 35242, "cm": 37701, "cmB": 102585, "cogsP": 26.63, "cogsPB": 25.57}, {"name": "Ziemer", "ist": 148663, "budget": 715476, "budYtd": 119246, "cogs": 39583, "cogsB": 26145, "cm": 109080, "cmB": 93101, "cogsP": 26.63, "cogsPB": 21.93}, {"name": "Kulzer", "ist": 124134, "budget": 665923, "budYtd": 110987, "cogs": 36036, "cogsB": 31456, "cm": 88099, "cmB": 79532, "cogsP": 29.03, "cogsPB": 28.34}, {"name": "Thommen", "ist": 46793, "budget": 439296, "budYtd": 73216, "cogs": 12459, "cogsB": 6663, "cm": 34334, "cmB": 66553, "cogsP": 26.63, "cogsPB": 9.1}, {"name": "Diverse Kunden & Neuprojekte", "ist": 29910, "budget": 282979, "budYtd": 47163, "cogs": 7964, "cogsB": 12558, "cm": 21946, "cmB": 34606, "cogsP": 26.63, "cogsPB": 26.63}, {"name": "Büchi", "ist": 24759, "budget": 272448, "budYtd": 45408, "cogs": 10168, "cogsB": 18648, "cm": 14591, "cmB": 26760, "cogsP": 41.07, "cogsPB": 41.07}, {"name": "Henke-Sass, Wolf GmbH", "ist": 0, "budget": 226383, "budYtd": 37730, "cogs": 0, "cogsB": 30184, "cm": 0, "cmB": 7546, "cogsP": 0, "cogsPB": 80.0}, {"name": "EAO AG", "ist": 33210, "budget": 223020, "budYtd": 37170, "cogs": 8842, "cogsB": 9897, "cm": 24367, "cmB": 27273, "cogsP": 26.63, "cogsPB": 26.63}, {"name": "Brütsch Elektronik AG", "ist": 15453, "budget": 117380, "budYtd": 19563, "cogs": 4114, "cogsB": 5209, "cm": 11338, "cmB": 14354, "cogsP": 26.63, "cogsPB": 26.63}, {"name": "Karl Storz SE", "ist": 0, "budget": 113191, "budYtd": 18865, "cogs": 0, "cogsB": 15092, "cm": 0, "cmB": 3773, "cogsP": 0, "cogsPB": 80.0}, {"name": "Aromastick", "ist": 0, "budget": 109153, "budYtd": 18192, "cogs": 0, "cogsB": 4844, "cm": 0, "cmB": 13348, "cogsP": 0, "cogsPB": 26.63}, {"name": "Heberlein Technology AG", "ist": 1181, "budget": 93904, "budYtd": 15651, "cogs": 315, "cogsB": 4167, "cm": 867, "cmB": 11483, "cogsP": 26.63, "cogsPB": 26.63}, {"name": "Brainlab", "ist": 0, "budget": 79234, "budYtd": 13206, "cogs": 0, "cogsB": 10565, "cm": 0, "cmB": 2641, "cogsP": 0, "cogsPB": 80.0}, {"name": "Haag-Streit AG", "ist": 33570, "budget": 58690, "budYtd": 9782, "cogs": 8938, "cogsB": 2604, "cm": 24631, "cmB": 7177, "cogsP": 26.63, "cogsPB": 26.63}, {"name": "Diverses", "ist": 0, "budget": 56596, "budYtd": 9433, "cogs": 0, "cogsB": 7546, "cm": 0, "cmB": 1887, "cogsP": 0, "cogsPB": 80.0}, {"name": "EAO", "ist": 0, "budget": 45277, "budYtd": 7546, "cogs": 0, "cogsB": 6037, "cm": 0, "cmB": 1509, "cogsP": 0, "cogsPB": 80.0}, {"name": "Büchi (HPV)", "ist": 17280, "budget": 22638, "budYtd": 3773, "cogs": 4601, "cogsB": 1005, "cm": 12679, "cmB": 2768, "cogsP": 26.63, "cogsPB": 26.63}, {"name": "Regionales Arbeitszentrum", "ist": 0, "budget": 17608, "budYtd": 2935, "cogs": 0, "cogsB": 781, "cm": 0, "cmB": 2153, "cogsP": 0, "cogsPB": 26.63}], [{"name": "10104 - Promepla S.A.", "ist": 689305, "budget": 4141670, "budYtd": 690278, "cogs": 144425, "cogsB": 144629, "cm": 544880, "cmB": 545649, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "B.Braun", "ist": 0, "budget": 1000000, "budYtd": 166667, "cogs": 0, "cogsB": 56399, "cm": 0, "cmB": 110268, "cogsP": 0, "cogsPB": 33.84}, {"name": "10272 - Ewimed GmbH", "ist": 34387, "budget": 561603, "budYtd": 93601, "cogs": 7205, "cogsB": 19611, "cm": 27182, "cmB": 73989, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10109 - Medtron AG", "ist": 5785, "budget": 325159, "budYtd": 54193, "cogs": 1212, "cogsB": 11355, "cm": 4573, "cmB": 42838, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10152 - wieser GmbH", "ist": 35983, "budget": 285319, "budYtd": 47553, "cogs": 7539, "cogsB": 9963, "cm": 28444, "cmB": 37590, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10061 - Tietze Medical GmbH", "ist": 8250, "budget": 275537, "budYtd": 45923, "cogs": 1729, "cogsB": 8941, "cm": 6521, "cmB": 36982, "cogsP": 20.95, "cogsPB": 19.47}, {"name": "10366 - M.I.S.S.", "ist": 19500, "budget": 224965, "budYtd": 37494, "cogs": 4086, "cogsB": 7856, "cm": 15414, "cmB": 29638, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10144 - Fritz Stephan GmbH", "ist": 24574, "budget": 212284, "budYtd": 35381, "cogs": 5149, "cogsB": 7309, "cm": 19425, "cmB": 28072, "cogsP": 20.95, "cogsPB": 20.66}, {"name": "unallocated forecast", "ist": 0, "budget": 200000, "budYtd": 33333, "cogs": 0, "cogsB": 6984, "cm": 0, "cmB": 26349, "cogsP": 0, "cogsPB": 20.95}, {"name": "10036 - Flexicare B.V.", "ist": 17750, "budget": 187698, "budYtd": 31283, "cogs": 3719, "cogsB": 6555, "cm": 14031, "cmB": 24729, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10157 - ENDO-TECHNIK - Creo medical", "ist": 32688, "budget": 183304, "budYtd": 30551, "cogs": 6849, "cogsB": 6401, "cm": 25839, "cmB": 24150, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10050 - Trust Office", "ist": 24369, "budget": 147932, "budYtd": 24655, "cogs": 5106, "cogsB": 5224, "cm": 19263, "cmB": 19431, "cogsP": 20.95, "cogsPB": 21.19}, {"name": "Unallocated Rest => Customers < 10.000€", "ist": 64090, "budget": 144000, "budYtd": 24000, "cogs": 13428, "cogsB": 5029, "cm": 50662, "cmB": 18971, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "Smart Compounder", "ist": 0, "budget": 120000, "budYtd": 20000, "cogs": 0, "cogsB": 4190, "cm": 0, "cmB": 15810, "cogsP": 0, "cogsPB": 20.95}, {"name": "10192 - WISAP", "ist": 5970, "budget": 111534, "budYtd": 18589, "cogs": 1251, "cogsB": 3266, "cm": 4719, "cmB": 15323, "cogsP": 20.95, "cogsPB": 17.57}, {"name": "10089 - SIDAM S.r.l.", "ist": 6450, "budget": 107367, "budYtd": 17895, "cogs": 1351, "cogsB": 3749, "cm": 5099, "cmB": 14145, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10347 - Dimedica GmbH & Co. KG", "ist": 8256, "budget": 96398, "budYtd": 16066, "cogs": 1730, "cogsB": 3366, "cm": 6526, "cmB": 12700, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10326 - SmartCompounders B.V.", "ist": 21625, "budget": 90920, "budYtd": 15153, "cogs": 4531, "cogsB": 3175, "cm": 17094, "cmB": 11978, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10009 - P. J. Dahlhausen & Co. GmbH", "ist": 0, "budget": 77898, "budYtd": 12983, "cogs": 0, "cogsB": 2720, "cm": 0, "cmB": 10263, "cogsP": 0, "cogsPB": 20.95}, {"name": "10055 - mpö pfm GesmbH", "ist": 7918, "budget": 77529, "budYtd": 12921, "cogs": 1659, "cogsB": 2707, "cm": 6259, "cmB": 10214, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10075 - COSANUM AG", "ist": 2364, "budget": 63648, "budYtd": 10608, "cogs": 495, "cogsB": 2223, "cm": 1869, "cmB": 8385, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10277 - CareLiv", "ist": 0, "budget": 58608, "budYtd": 9768, "cogs": 0, "cogsB": 2047, "cm": 0, "cmB": 7721, "cogsP": 0, "cogsPB": 20.95}, {"name": "10076 - AMEBIL, S. L.", "ist": 1335, "budget": 51195, "budYtd": 8532, "cogs": 280, "cogsB": 1788, "cm": 1055, "cmB": 6745, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10035 - Medipha GmbH", "ist": 9596, "budget": 33668, "budYtd": 5611, "cogs": 2011, "cogsB": 1176, "cm": 7585, "cmB": 4436, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10063 - Hospithera", "ist": 10998, "budget": 32502, "budYtd": 5417, "cogs": 2304, "cogsB": 1135, "cm": 8694, "cmB": 4282, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10376 - Ewimed hungary kft", "ist": 0, "budget": 32400, "budYtd": 5400, "cogs": 0, "cogsB": 1131, "cm": 0, "cmB": 4269, "cogsP": 0, "cogsPB": 20.95}, {"name": "10086 - MEDICOPLAST International GmbH", "ist": 4868, "budget": 29586, "budYtd": 4931, "cogs": 1020, "cogsB": 1033, "cm": 3848, "cmB": 3898, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10301 - Tecnomatix", "ist": 0, "budget": 27852, "budYtd": 4642, "cogs": 0, "cogsB": 973, "cm": 0, "cmB": 3669, "cogsP": 0, "cogsPB": 20.95}, {"name": "10314 - Dahlhausen GmbH", "ist": 15984, "budget": 25542, "budYtd": 4257, "cogs": 3349, "cogsB": 892, "cm": 12635, "cmB": 3365, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10002 - bionic Medizintechnik GmbH", "ist": 0, "budget": 25115, "budYtd": 4186, "cogs": 0, "cogsB": 877, "cm": 0, "cmB": 3309, "cogsP": 0, "cogsPB": 20.95}, {"name": "10056 - servoprax GmbH", "ist": 0, "budget": 24639, "budYtd": 4107, "cogs": 0, "cogsB": 860, "cm": 0, "cmB": 3246, "cogsP": 0, "cogsPB": 20.95}, {"name": "10363 - Submed Biomedical", "ist": 0, "budget": 23650, "budYtd": 3942, "cogs": 0, "cogsB": 826, "cm": 0, "cmB": 3116, "cogsP": 0, "cogsPB": 20.95}, {"name": "10033 - MINITÜB GmbH", "ist": 825, "budget": 23410, "budYtd": 3902, "cogs": 173, "cogsB": 817, "cm": 652, "cmB": 3084, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10166 - AMT-Medica GmbH", "ist": 0, "budget": 21780, "budYtd": 3630, "cogs": 0, "cogsB": 761, "cm": 0, "cmB": 2869, "cogsP": 0, "cogsPB": 20.95}, {"name": "10003 - Biometrix Ltd.", "ist": 20072, "budget": 20039, "budYtd": 3340, "cogs": 4206, "cogsB": 700, "cm": 15867, "cmB": 2640, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10034 - Joline GmbH & Co. KG", "ist": 4660, "budget": 19536, "budYtd": 3256, "cogs": 976, "cogsB": 682, "cm": 3684, "cmB": 2574, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10032 - martens-medical", "ist": 3750, "budget": 18888, "budYtd": 3148, "cogs": 786, "cogsB": 660, "cm": 2964, "cmB": 2488, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10120 - QOSINA CORP", "ist": 720, "budget": 17142, "budYtd": 2857, "cogs": 151, "cogsB": 599, "cm": 569, "cmB": 2258, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10158 - Mform GmbH & Co. KG", "ist": 0, "budget": 16909, "budYtd": 2818, "cogs": 0, "cogsB": 590, "cm": 0, "cmB": 2228, "cogsP": 0, "cogsPB": 20.95}, {"name": "10012 - Dahlhausen Medizintechnik G", "ist": 0, "budget": 15001, "budYtd": 2500, "cogs": 0, "cogsB": 524, "cm": 0, "cmB": 1976, "cogsP": 0, "cogsPB": 20.95}, {"name": "10249 - Medizintechnik Promedt GmbH", "ist": 6280, "budget": 14190, "budYtd": 2365, "cogs": 1316, "cogsB": 496, "cm": 4964, "cmB": 1869, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10116 - Co-med", "ist": 3143, "budget": 13812, "budYtd": 2302, "cogs": 658, "cogsB": 482, "cm": 2484, "cmB": 1820, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10017 - Hell + Co. GmbH", "ist": 690, "budget": 12012, "budYtd": 2002, "cogs": 145, "cogsB": 419, "cm": 545, "cmB": 1583, "cogsP": 20.95, "cogsPB": 20.95}, {"name": "10281 - DOC medikus", "ist": 3200, "budget": 11781, "budYtd": 1964, "cogs": 670, "cogsB": 411, "cm": 2530, "cmB": 1552, "cogsP": 20.95, "cogsPB": 20.95}], [], []];
+
+// Material cost rate per customer per entity
+const DEMO_MAT = [[], [], [{"name": "BAXTER", "istUms": 1556189, "istMat": 323407, "budgetQuote": 23.12, "istQuote": 20.78}, {"name": "CROMA", "istUms": 58173, "istMat": 18615, "budgetQuote": 23.13, "istQuote": 32.0}, {"name": "ROMER LABS", "istUms": 39686, "istMat": 19288, "budgetQuote": 48.56, "istQuote": 48.6}, {"name": "Pumpen", "istUms": 23546, "istMat": 7535, "budgetQuote": 32.0, "istQuote": 32.0}, {"name": "B.Braun - visuelle Kontrolle / Vereinzelung", "istUms": 11392, "istMat": 3645, "budgetQuote": 32.0, "istQuote": 32.0}, {"name": "Others", "istUms": 10496, "istMat": 0, "budgetQuote": 0, "istQuote": 0.0}, {"name": "TOOLING", "istUms": 1450, "istMat": 1160, "budgetQuote": 80.0, "istQuote": 80.0}, {"name": "MacroArray - Cartridge (CNC-Modul)", "istUms": 0, "istMat": 0, "budgetQuote": 32.0, "istQuote": 0}], [{"name": "Karl Storz", "istUms": 1004787, "istMat": 69162, "budgetQuote": 21.56, "istQuote": 6.88}, {"name": "Alcon", "istUms": 641190, "istMat": 57929, "budgetQuote": 13.83, "istQuote": 9.03}, {"name": "Ivoclar", "istUms": 341719, "istMat": 90322, "budgetQuote": 31.18, "istQuote": 26.43}, {"name": "Henke-Sass, Wolf", "istUms": 294139, "istMat": 88229, "budgetQuote": 30.47, "istQuote": 30.0}, {"name": "Ziemer", "istUms": 148663, "istMat": 39583, "budgetQuote": 21.93, "istQuote": 26.63}, {"name": "Kulzer", "istUms": 124134, "istMat": 36036, "budgetQuote": 28.34, "istQuote": 29.03}, {"name": "Eurofins-Inpac (Brainlab)", "istUms": 51381, "istMat": 13681, "budgetQuote": 25.57, "istQuote": 26.63}, {"name": "Thommen", "istUms": 46793, "istMat": 12459, "budgetQuote": 9.1, "istQuote": 26.63}, {"name": "Haag-Streit AG", "istUms": 33570, "istMat": 8938, "budgetQuote": 26.63, "istQuote": 26.63}, {"name": "EAO AG", "istUms": 33210, "istMat": 8842, "budgetQuote": 26.63, "istQuote": 26.63}, {"name": "Diverse Kunden & Neuprojekte", "istUms": 29910, "istMat": 7964, "budgetQuote": 26.63, "istQuote": 26.63}, {"name": "Büchi", "istUms": 24759, "istMat": 10168, "budgetQuote": 41.07, "istQuote": 41.07}, {"name": "Büchi (HPV)", "istUms": 17280, "istMat": 4601, "budgetQuote": 26.63, "istQuote": 26.63}, {"name": "Brütsch Elektronik AG", "istUms": 15453, "istMat": 4114, "budgetQuote": 26.63, "istQuote": 26.63}, {"name": "Heberlein Technology AG", "istUms": 1181, "istMat": 315, "budgetQuote": 26.63, "istQuote": 26.63}, {"name": "Karl Storz SE", "istUms": 0, "istMat": 0, "budgetQuote": 80.0, "istQuote": 0}, {"name": "Regionales Arbeitszentrum", "istUms": 0, "istMat": 0, "budgetQuote": 26.63, "istQuote": 0}, {"name": "Brainlab", "istUms": 0, "istMat": 0, "budgetQuote": 80.0, "istQuote": 0}, {"name": "Aromastick", "istUms": 0, "istMat": 0, "budgetQuote": 26.63, "istQuote": 0}, {"name": "EAO", "istUms": 0, "istMat": 0, "budgetQuote": 80.0, "istQuote": 0}, {"name": "Diverses", "istUms": 0, "istMat": 0, "budgetQuote": 80.0, "istQuote": 0}, {"name": "Henke-Sass, Wolf GmbH", "istUms": 0, "istMat": 0, "budgetQuote": 80.0, "istQuote": 0}], [{"name": "10104 - Promepla S.A.", "istUms": 689305, "istMat": 144425, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "Unallocated Rest => Customers < 10.000€", "istUms": 64090, "istMat": 13428, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10152 - wieser GmbH", "istUms": 35983, "istMat": 7539, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10272 - Ewimed GmbH", "istUms": 34387, "istMat": 7205, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10157 - ENDO-TECHNIK - Creo medical", "istUms": 32688, "istMat": 6849, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10144 - Fritz Stephan GmbH", "istUms": 24574, "istMat": 5149, "budgetQuote": 20.66, "istQuote": 20.95}, {"name": "10050 - Trust Office", "istUms": 24369, "istMat": 5106, "budgetQuote": 21.19, "istQuote": 20.95}, {"name": "10326 - SmartCompounders B.V.", "istUms": 21625, "istMat": 4531, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10003 - Biometrix Ltd.", "istUms": 20072, "istMat": 4206, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10366 - M.I.S.S.", "istUms": 19500, "istMat": 4086, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10036 - Flexicare B.V.", "istUms": 17750, "istMat": 3719, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10314 - Dahlhausen GmbH", "istUms": 15984, "istMat": 3349, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10063 - Hospithera", "istUms": 10998, "istMat": 2304, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10035 - Medipha GmbH", "istUms": 9596, "istMat": 2011, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10347 - Dimedica GmbH & Co. KG", "istUms": 8256, "istMat": 1730, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10061 - Tietze Medical GmbH", "istUms": 8250, "istMat": 1729, "budgetQuote": 19.47, "istQuote": 20.95}, {"name": "10055 - mpö pfm GesmbH", "istUms": 7918, "istMat": 1659, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10089 - SIDAM S.r.l.", "istUms": 6450, "istMat": 1351, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10249 - Medizintechnik Promedt GmbH", "istUms": 6280, "istMat": 1316, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10192 - WISAP", "istUms": 5970, "istMat": 1251, "budgetQuote": 17.57, "istQuote": 20.95}, {"name": "10109 - Medtron AG", "istUms": 5785, "istMat": 1212, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10086 - MEDICOPLAST International GmbH", "istUms": 4868, "istMat": 1020, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10034 - Joline GmbH & Co. KG", "istUms": 4660, "istMat": 976, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10032 - martens-medical", "istUms": 3750, "istMat": 786, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10281 - DOC medikus", "istUms": 3200, "istMat": 670, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10116 - Co-med", "istUms": 3143, "istMat": 658, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10075 - COSANUM AG", "istUms": 2364, "istMat": 495, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10076 - AMEBIL, S. L.", "istUms": 1335, "istMat": 280, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10033 - MINITÜB GmbH", "istUms": 825, "istMat": 173, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10120 - QOSINA CORP", "istUms": 720, "istMat": 151, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "10017 - Hell + Co. GmbH", "istUms": 690, "istMat": 145, "budgetQuote": 20.95, "istQuote": 20.95}, {"name": "Smart Compounder", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10166 - AMT-Medica GmbH", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "B.Braun", "istUms": 0, "istMat": 0, "budgetQuote": 33.84, "istQuote": 0}, {"name": "10301 - Tecnomatix", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10009 - P. J. Dahlhausen & Co. GmbH", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10363 - Submed Biomedical", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "unallocated forecast", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10277 - CareLiv", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10056 - servoprax GmbH", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10376 - Ewimed hungary kft", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10158 - Mform GmbH & Co. KG", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10002 - bionic Medizintechnik GmbH", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}, {"name": "10012 - Dahlhausen Medizintechnik G", "istUms": 0, "istMat": 0, "budgetQuote": 20.95, "istQuote": 0}], [], []];
+
+// 13-week cashflow data per entity
+function makeCfData(){
+  const cats=[
+    {cat:'Einzahlungen',sub:[
+      {l:'Kundenzahlungen', vals: Array.from({length:13},(_,i)=>Math.round(700000+Math.random()*300000))},
+      {l:'Sonstige Einzahlungen', vals: Array.from({length:13},()=>Math.round(20000+Math.random()*30000))},
+    ]},
+    {cat:'Auszahlungen Lieferanten',sub:[
+      {l:'Wareneinkauf',     vals: Array.from({length:13},()=>-Math.round(200000+Math.random()*100000))},
+      {l:'Sonstige Lieferanten',vals:Array.from({length:13},()=>-Math.round(50000+Math.random()*40000))},
+    ]},
+    {cat:'Personalkosten',sub:[
+      {l:'Löhne & Gehälter', vals: Array.from({length:13},()=>-Math.round(280000+Math.random()*20000))},
+      {l:'Sozialabgaben',    vals: Array.from({length:13},()=>-Math.round(70000+Math.random()*10000))},
+    ]},
+    {cat:'Steuern & Abgaben',sub:[
+      {l:'USt-Zahlung',      vals: Array.from({length:13},(_,i)=>i%4===0?-Math.round(80000+Math.random()*20000):0)},
+      {l:'KöSt / Sonst.',    vals: Array.from({length:13},(_,i)=>i%12===0?-Math.round(50000+Math.random()*10000):0)},
+    ]},
+    {cat:'Investitionen',sub:[
+      {l:'Investitionsausgaben',vals:Array.from({length:13},(_,i)=>i%6===0?-Math.round(100000+Math.random()*50000):0)},
+    ]},
+    {cat:'Finanzierungen',sub:[
+      {l:'Kreditrückzahlung', vals: Array.from({length:13},()=>-Math.round(30000+Math.random()*10000))},
+      {l:'Zinszahlungen',     vals: Array.from({length:13},(_,i)=>i%3===0?-Math.round(15000+Math.random()*5000):0)},
+    ]},
+  ];
+  return cats;
+}
+
+let plRows=DEMO_PL, plEntNames=ENT_NAMES, plEntShort=ENT_SHORT, plActiveEnt=7;
+let custData=DEMO_CUST, custEntNames=ENT_NAMES.slice(0,7), custActiveEnt=2, custViewLimit=10;
+let matData=DEMO_MAT,  matEntNames=ENT_NAMES.slice(0,7),  matActiveEnt=2;
+const CF_REAL_GRUPPE={"weeks": [{"kw": "KW 13", "art": "PLAN", "from": "24.03.26", "to": "30.03.26", "label": "KW 13 24.03–30.03"}, {"kw": "KW 14", "art": "PLAN", "from": "31.03.26", "to": "06.04.26", "label": "KW 14 31.03–06.04"}, {"kw": "KW 15", "art": "PLAN", "from": "07.04.26", "to": "13.04.26", "label": "KW 15 07.04–13.04"}, {"kw": "KW 16", "art": "PLAN", "from": "14.04.26", "to": "20.04.26", "label": "KW 16 14.04–20.04"}, {"kw": "KW 17", "art": "PLAN", "from": "21.04.26", "to": "27.04.26", "label": "KW 17 21.04–27.04"}, {"kw": "KW 18", "art": "PLAN", "from": "28.04.26", "to": "04.05.26", "label": "KW 18 28.04–04.05"}, {"kw": "KW 19", "art": "PLAN", "from": "05.05.26", "to": "11.05.26", "label": "KW 19 05.05–11.05"}, {"kw": "KW 20", "art": "PLAN", "from": "12.05.26", "to": "18.05.26", "label": "KW 20 12.05–18.05"}, {"kw": "KW 21", "art": "PLAN", "from": "19.05.26", "to": "25.05.26", "label": "KW 21 19.05–25.05"}, {"kw": "KW 22", "art": "PLAN", "from": "26.05.26", "to": "01.06.26", "label": "KW 22 26.05–01.06"}, {"kw": "KW 23", "art": "PLAN", "from": "02.06.26", "to": "08.06.26", "label": "KW 23 02.06–08.06"}, {"kw": "KW 24", "art": "PLAN", "from": "09.06.26", "to": "15.06.26", "label": "KW 24 09.06–15.06"}, {"kw": "KW 25", "art": "PLAN", "from": "16.06.26", "to": "22.06.26", "label": "KW 25 16.06–22.06"}], "opening": [4444.89, 2838.17, 2749.84, 2813.83, 3070.4, 2854.65, 2616.15, 2819.52, 2933.64, 3254.73, 2413.59, 2636.33, 2928.49], "cashflow": [-1606.73, -88.33, 63.99, 256.57, -215.75, -238.5, 203.37, 114.12, 321.09, -841.14, 222.74, 292.15, 273.9], "closing": [2838.17, 2749.84, 2813.83, 3070.4, 2854.65, 2616.15, 2819.52, 2933.64, 3254.73, 2413.59, 2636.33, 2928.49, 3202.39], "inflow": [1347.58, 640.05, 792.62, 794.91, 917.64, 649.4, 719.06, 821.21, 793.82, 720.32, 743.12, 743.12, 892.89], "outflow": [2109.9, 696.29, 554.62, 497.65, 1059.4, 869.9, 497.68, 548.09, 454.72, 1487.46, 502.38, 450.97, 563.0], "detail": {"inflow": [{"label": "Kundeneingänge IST (AR)", "vals": [1297.58, 640.05, 432.7, 466.92, 247.0, 84.41, 15.05, 66.94, 39.54, 16.05, 0.0, 0.0, 0.0]}, {"label": "Kundeneingänge Plan (Forecast)", "vals": [0.0, 0.0, 359.92, 277.99, 620.64, 564.99, 704.01, 704.27, 704.27, 704.27, 743.12, 743.12, 892.89]}, {"label": "Sonstiges (Eingang)", "vals": [50.0, 0.0, 0.0, 50.0, 50.0, 0.0, 0.0, 50.0, 50.0, 0.0, 0.0, 0.0, 0.0]}], "outflow": [{"label": "Lieferantenzahlungen", "vals": [170.27, 361.09, 319.01, 379.86, 327.15, 296.44, 342.39, 329.62, 336.71, 319.03, 472.68, 441.74, 494.98]}, {"label": "Leasing & Miete", "vals": [0.0, 109.7, 0.0, 0.0, 0.0, 19.9, 89.79, 0.0, 0.0, 0.0, 29.7, 0.0, 0.0]}, {"label": "Personal (gesamt)", "vals": [971.2, 225.5, 145.62, 67.79, 682.24, 421.86, 25.5, 118.47, 68.01, 1097.79, 0.0, 85.73, 68.01]}, {"label": "  Gehälter Eigenpersonal", "vals": [896.2, 225.5, 25.5, 0.0, 682.24, 421.86, 25.5, 3.36, 0.0, 1097.79, 0.0, 25.5, 0.0]}, {"label": "  Lohnabgaben / Lohnsteuer", "vals": [75.0, 0.0, 115.12, 0.0, 0.0, 0.0, 0.0, 115.12, 0.0, 0.0, 0.0, 60.23, 0.0]}, {"label": "  Fremdpersonal", "vals": [0.0, 0.0, 5.0, 67.79, 0.0, 0.0, 0.0, 0.0, 68.01, 0.0, 0.0, 0.0, 68.01]}, {"label": "Steuern & Abgaben", "vals": [0.0, 0.0, 50.0, 0.0, 0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 0.0, -76.51, 0.0]}, {"label": "Zinsen (gesamt)", "vals": [918.43, 0.0, 40.0, 0.0, 0.0, 131.69, 40.0, 0.0, 0.0, 70.64, 0.0, 0.0, 0.0]}, {"label": "  Intercompany Zinsen", "vals": [0.0, 0.0, 40.0, 0.0, 0.0, 0.0, 40.0, 0.0, 0.0, 70.64, 0.0, 0.0, 0.0]}, {"label": "  Externe Zinsen", "vals": [918.43, 0.0, 0.0, 0.0, 0.0, 131.69, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, {"label": "Sonstiges (Ausgang)", "vals": [50.0, 0.0, 0.0, 50.0, 50.0, 0.0, 0.0, 50.0, 50.0, 0.0, 0.0, 0.0, 0.0]}, {"label": "CAPEX / Investitionen", "vals": [844.41, 32.09, 174.0, 40.69, 74.0, 18.0, 18.0, 159.0, 18.0, 74.0, 18.0, 0.0, 56.0]}]}};
+let cfData=ENT_SHORT.slice(0,7).map(()=>makeCfData()), cfEntNames=['Hubertus Goller','Gebrüder Renggli AG','j. Söllner AG','Michael Lundbech A/S','TTM Gruppe (Real)'], cfActiveEnt=4;
+cfData=[makeCfData(),makeCfData(),makeCfData(),makeCfData(),null];
+let activeTab=0;
+let charts={};
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function fmt(v,decimals=2){
+  if(v===null||v===undefined)return'—';
+  const a=Math.abs(v);
+  let s=a>=1e6?(a/1e6).toFixed(decimals)+' M':a>=1e3?(a/1e3).toFixed(1)+' K':a.toFixed(0);
+  return(v<0?'(€ ':'€ ')+s+(v<0?')':'');
+}
+function fmtPct(v,u){return(!v||!u||u===0)?'—':((v/u)*100).toFixed(1)+'%';}
+function findPl(kw){return plRows.findIndex(r=>r.l.toLowerCase().includes(kw.toLowerCase()));}
+function getPlVal(ri,ei){return plRows[ri]?.v[ei]??null;}
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+function setStatus(msg,type){
+  const el=document.getElementById('statusBar');
+  el.textContent=msg; el.className='status '+type; el.style.display='block';
+  setTimeout(()=>el.style.display='none',5000);
+}
+function progSet(p,tab){
+  const t=tab!==undefined?tab:activeTab;
+  const pr=document.getElementById('pr'+t);
+  const pb=document.getElementById('pb'+t);
+  if(!pr||!pb)return;
+  pr.style.display='block';pb.style.width=p+'%';
+  if(p>=100)setTimeout(()=>{pr.style.display='none';pb.style.width='0';},700);
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════
+function showTab(i){
+  activeTab=i;
+  document.querySelectorAll('.tab-btn').forEach((b,j)=>b.classList.toggle('on',j===i));
+  ['tab0','tab1','tab2','tab3','tab4'].forEach((id,j)=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.toggle('on',j===i);
+  });
+  [0,1,2,3].forEach(j=>{
+    const el=document.getElementById('ub'+j);
+    if(el)el.style.display=(j===i&&i<4)?'flex':'none';
+  });
+  if(i===4&&typeof renderAiTab==='function')renderAiTab();
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB 1 — P&L
+// ══════════════════════════════════════════════════════════
+function renderPlPills(){
+  document.getElementById('plPills').innerHTML=plEntShort.map((n,i)=>
+    `<div class="pill${i===plActiveEnt?' on':''}" onclick="plSwitch(${i})">${n}</div>`).join('');
+  const sel=document.getElementById('plEntSel');
+  sel.innerHTML=plEntNames.map((n,i)=>`<option value="${i}"${i===plActiveEnt?' selected':''}>${n}</option>`).join('');
+}
+function plSwitch(i){plActiveEnt=i;renderPlPills();renderPlKpi();renderPlCharts();renderPlTable();}
+function plSelChange(){plActiveEnt=parseInt(document.getElementById('plEntSel').value);renderPlPills();renderPlKpi();renderPlCharts();renderPlTable();}
+
+function renderPlKpi(){
+  const ei=plActiveEnt;
+  const ui=findPl('umsatz'),eid=findPl('ebitda'),eit=findPl('ebit '),ebt=findPl('ebt'),erg=findPl('ergebnis nach');
+  const u=ui>=0?getPlVal(ui,ei):null, e=eid>=0?getPlVal(eid,ei):null;
+  const eb=eit>=0?getPlVal(eit,ei):null, et=ebt>=0?getPlVal(ebt,ei):null, er=erg>=0?getPlVal(erg,ei):null;
+  const nm=plEntNames[ei]||'Konzern';
+  document.getElementById('plSecLbl').textContent='KPI Übersicht — '+nm+' IST 2025';
+  document.getElementById('plKpi').innerHTML=[
+    {l:'Umsatz',v:fmt(u),s:'IST 2025',c:'cbl'},
+    {l:'EBITDA',v:fmt(e),s:fmtPct(e,u)+' Marge',c:e===null||e>=0?'cgr':'crd'},
+    {l:'EBIT',v:fmt(eb),s:fmtPct(eb,u)+' Marge',c:eb===null||eb>=0?'cgr':'crd'},
+    {l:'EBT',v:fmt(et),s:'nach Zinsen',c:et===null||et>=0?'cgr':'crd'},
+    {l:'Ergebnis n. St.',v:fmt(er),s:'nach Steuern',c:er===null||er>=0?'cgr':'crd'},
+  ].map(k=>`<div class="kpi"><div class="kpi-l">${k.l}</div><div class="kpi-v ${k.c}">${k.v}</div><div class="kpi-s">${k.s}</div></div>`).join('');
+}
+
+function renderPlCharts(){
+  const ei=plActiveEnt;
+  const isAll=(ei===plRows[0].v.length-1);
+  const nEnt=plEntShort.length-1;
+  const eShort=plEntShort.slice(0,nEnt);
+  const uR=plRows.find(r=>r.l.includes('Umsatzerlöse')), edR=plRows.find(r=>r.l==='EBITDA');
+  const eitR=plRows.find(r=>r.l==='EBIT'), rohR=plRows.find(r=>r.l==='Rohergebnis');
+  const uV=uR?.v.slice(0,nEnt)||[], eV=edR?.v.slice(0,nEnt)||[];
+  const eitV=eitR?.v.slice(0,nEnt)||[], rV=rohR?.v.slice(0,nEnt)||[];
+  const mV=uV.map((u,i)=>u&&rV[i]?+((rV[i]/u)*100).toFixed(1):null);
+  const hi=(v,base,i)=>isAll?'#'+base:i===ei?'#'+base:'#'+base+'44';
+
+  dc('cUms');
+  charts['cUms']=new Chart(document.getElementById('cUms'),{type:'bar',indexAxis:'y',
+    data:{labels:eShort,datasets:[{data:uV,backgroundColor:uV.map((v,i)=>v?hi(v,'2E6DA4',i):'#B4B2A9'),borderRadius:3,barPercentage:.65}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.x)}}},
+      scales:{x:{ticks:{font:{size:11},callback:v=>'€'+(v/1e6).toFixed(1)+'M'},grid:{color:'rgba(0,0,0,.06)'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+
+  const matA=Math.abs(plRows.find(r=>r.l.includes('Materialaufwand'))?.v[ei]||0);
+  const perA=Math.abs(plRows.find(r=>r.l.includes('Personalaufwand'))?.v[ei]||0);
+  const sbaA=Math.abs(plRows.find(r=>r.l.includes('Sonst. betr. Aufwend'))?.v[ei]||0);
+  const zinA=Math.abs(plRows.find(r=>r.l.includes('Zinsaufwend'))?.v[ei]||0);
+  const afaA=Math.abs(plRows.find(r=>r.l.includes('Abschreibung'))?.v[ei]||0);
+  const stA=Math.abs(plRows.find(r=>r.l.includes('Steuern'))?.v[ei]||0);
+  const cKD=[matA,perA,sbaA,zinA,afaA,stA].map(v=>+(v/1e6).toFixed(3));
+  const cKL=['Material','Personal','Sonst.','Zinsen','AfA','Steuern'];
+  const cKC=['#2E6DA4','#1E7145','#C55A11','#C00000','#7030A0','#607080'];
+  const tot=cKD.reduce((a,b)=>a+b,0);
+  document.getElementById('kostenT').textContent='Kostenstruktur — '+(plEntNames[ei]||'Konzern');
+  dc('cKost');
+  charts['cKost']=new Chart(document.getElementById('cKost'),{type:'doughnut',
+    data:{labels:cKL,datasets:[{data:cKD,backgroundColor:cKC,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'52%',
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8,boxWidth:10,
+        generateLabels:ch=>ch.data.labels.map((l,i)=>({text:`${l} €${cKD[i].toFixed(2)}M`,fillStyle:cKC[i],strokeStyle:'transparent',lineWidth:0,index:i}))}},
+        tooltip:{callbacks:{label:c=>tot>0?' €'+c.parsed.toFixed(2)+'M ('+((c.parsed/tot)*100).toFixed(1)+'%)':'—'}}}}});
+
+  dc('cEbi');
+  charts['cEbi']=new Chart(document.getElementById('cEbi'),{type:'bar',
+    data:{labels:eShort,datasets:[
+      {label:'EBITDA',data:eV,backgroundColor:eV.map((v,i)=>hi(v,v>=0?'1E7145':'C00000',i)),borderRadius:3,barPercentage:.42},
+      {label:'EBIT',  data:eitV,backgroundColor:eitV.map((v,i)=>hi(v,v>=0?'2E6DA4':'E07070',i)),borderRadius:3,barPercentage:.42},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.parsed.y)}}},
+      scales:{x:{ticks:{font:{size:10},maxRotation:30,autoSkip:false},grid:{display:false}},
+              y:{ticks:{font:{size:10},callback:v=>'€'+(v/1e6).toFixed(1)+'M'},grid:{color:'rgba(0,0,0,.06)'}}}}});
+
+  dc('cMrg');
+  charts['cMrg']=new Chart(document.getElementById('cMrg'),{type:'bar',
+    data:{labels:eShort,datasets:[{data:mV,backgroundColor:mV.map((v,i)=>{
+      if(v===null)return'#ddd'; const base=v>=60?'1E7145':v>=40?'2E6DA4':v>=0?'C55A11':'C00000';
+      return isAll?'#'+base:i===ei?'#'+base:'#'+base+'44';}),borderRadius:3,barPercentage:.6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y!==null?' '+c.parsed.y.toFixed(1)+'%':'—'}}},
+      scales:{x:{ticks:{font:{size:10},maxRotation:30,autoSkip:false},grid:{display:false}},
+              y:{ticks:{font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.06)'},min:0,max:90}}}});
+
+  const WFM=[
+    {k:'umsatz',lbl:'Umsatz',a:true},{k:'bestand',lbl:'Bestände'},{k:'material',lbl:'Material'},
+    {k:'sonst. betr. ertr',lbl:'Sonst.Ert.'},{k:'personal',lbl:'Personal'},{k:'sonst. betr. aufwend',lbl:'Sonst.Aufw.'},
+    {k:'ebitda',lbl:'EBITDA',a:true},{k:'abschreibung',lbl:'AfA'},{k:'ebit',lbl:'EBIT',a:true},
+    {k:'zins',lbl:'Zinsen/Einm.'},{k:'ebt',lbl:'EBT',a:true}
+  ];
+  const WFL=[],WFR=[];
+  WFM.forEach(({k,lbl})=>{const r=plRows.find(r=>r.l.toLowerCase().includes(k));WFL.push(lbl);WFR.push(r?r.v[ei]||0:0);});
+  const ANCH=new Set([0,6,8,10]);
+  const wfBase=[],wfPos=[],wfNeg=[],wfBgP=[],wfBgN=[];let run=0;
+  WFR.forEach((v,i)=>{
+    if(ANCH.has(i)){wfBase.push(+(Math.min(0,v)/1e6).toFixed(3));wfPos.push(+(Math.max(0,v)/1e6).toFixed(3));wfNeg.push(0);run=v;wfBgP.push('#2E6DA4');wfBgN.push('transparent');}
+    else{wfBase.push(+(Math.min(run,run+v)/1e6).toFixed(3));wfPos.push(+(Math.max(0,v)/1e6).toFixed(3));wfNeg.push(+(Math.abs(Math.min(0,v))/1e6).toFixed(3));run+=v;wfBgP.push('#1E7145');wfBgN.push('#C00000');}
+  });
+  dc('cWf');
+  charts['cWf']=new Chart(document.getElementById('cWf'),{type:'bar',
+    data:{labels:WFL,datasets:[
+      {data:wfBase,backgroundColor:'transparent',borderColor:'transparent',stack:'wf'},
+      {data:wfPos,backgroundColor:wfBgP,borderRadius:2,stack:'wf'},
+      {data:wfNeg,backgroundColor:wfBgN,borderRadius:2,stack:'wf'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:(c)=>{if(c.datasetIndex===0)return null;return' € '+(WFR[c.dataIndex]/1e6).toFixed(2)+' M';}}}},
+      scales:{x:{stacked:true,ticks:{font:{size:10},autoSkip:false,maxRotation:35},grid:{display:false}},
+              y:{stacked:true,ticks:{font:{size:10},callback:v=>'€'+v+'M'},grid:{color:'rgba(0,0,0,.06)'}}}}});
+}
+
+function renderPlTable(){
+  document.getElementById('plEntName').textContent=plEntNames[plActiveEnt]||'';
+  const ei=plActiveEnt;
+  const uIdx=findPl('umsatz'); const uv=uIdx>=0?getPlVal(uIdx,ei):1;
+  let h=`<thead><tr><th style="min-width:200px">Position</th><th class="r">EUR</th><th class="r">% Umsatz</th></tr></thead><tbody>`;
+  plRows.forEach(r=>{
+    const v=r.v[ei];
+    const isSub=SUBTOTALS.has(r.l),isTot=TOTALS.has(r.l);
+    const pct=v!==null&&uv&&!r.l.includes('Umsatz')?((v/uv)*100).toFixed(1)+'%':r.l.includes('Umsatz')?'100.0%':'—';
+    h+=`<tr class="${isTot?'tot':isSub?'sub':''}"><td style="padding-left:${isTot||isSub?'10px':'18px'}">${r.l}</td>
+      <td class="r${v!==null&&v<0?' neg':''}">${fmt(v)}</td><td class="r" style="color:#888">${pct}</td></tr>`;
+  });
+  document.getElementById('plTbl').innerHTML=h+'</tbody>';
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB 2 — UMSATZ PRO KUNDE
+// ══════════════════════════════════════════════════════════
+function renderCustPills(){
+  document.getElementById('custPills').innerHTML=custEntNames.map((n,i)=>
+    `<div class="pill${i===custActiveEnt?' on':''}" onclick="custSwitch(${i})">${ENT_SHORT[i]||n}</div>`).join('');
+  const sel=document.getElementById('custEntSel');
+  sel.innerHTML=custEntNames.map((n,i)=>`<option value="${i}"${i===custActiveEnt?' selected':''}>${n}</option>`).join('');
+  document.getElementById('custEntName').textContent=custEntNames[custActiveEnt]||'';
+}
+function custSwitch(i){custActiveEnt=i;setCustView(custViewLimit);renderCustPills();renderCustKpi();renderCustCharts();renderCustTable();}
+function custSelChange(){custActiveEnt=parseInt(document.getElementById('custEntSel').value);renderCustPills();renderCustKpi();renderCustCharts();renderCustTable();}
+
+function renderCustKpi(){
+  const d=custData[custActiveEnt]||[];
+  const totIst   =d.reduce((a,c)=>a+(c.ist||0),0);
+  const totBudYtd=d.reduce((a,c)=>a+(c.budYtd||0),0);
+  const totBudFY =d.reduce((a,c)=>a+(c.budget||0),0);
+  const totCm    =d.reduce((a,c)=>a+(c.cm||0),0);
+  const totCogs  =d.reduce((a,c)=>a+(c.cogs||0),0);
+  const abw      =totIst-totBudYtd;
+  const abwPct   =totBudYtd?((abw/totBudYtd)*100).toFixed(1):'—';
+  const cmPct    =totIst?(totCm/totIst*100).toFixed(1):'—';
+  document.getElementById('custKpi').innerHTML=[
+    {l:'IST Jan–Feb',      v:fmt(totIst),    s:'Umsatz YTD 2026',             c:'cbl'},
+    {l:'Budget YTD (2/12)',v:fmt(totBudYtd), s:'Jan–Feb Plananteile',          c:'cbl'},
+    {l:'Abweichung YTD',   v:fmt(abw),       s:(abw>=0?'▲ +':'▼ ')+abwPct+'% vs. Plan',c:abw>=0?'cgr':'crd'},
+    {l:'Budget Gesamtjahr',v:fmt(totBudFY),  s:'Jahresplan 2026',             c:'cbl'},
+    {l:'CM-Rate IST',      v:cmPct+'%',      s:fmt(totCm)+' CM Jan–Feb',      c:parseFloat(cmPct)>=60?'cgr':'camb'},
+  ].map(k=>`<div class="kpi"><div class="kpi-l">${k.l}</div><div class="kpi-v ${k.c}">${k.v}</div><div class="kpi-s">${k.s}</div></div>`).join('');
+}
+
+function setCustView(n){
+  custViewLimit=n;
+  // Update button styles
+  ['btn10','btn20','btnAll'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(!b)return;
+    const active=(id==='btn10'&&n===10)||(id==='btn20'&&n===20)||(id==='btnAll'&&n===999);
+    b.style.background=active?'#1A3A5C':'#F0F4F8';
+    b.style.color=active?'#fff':'#2E6DA4';
+    b.style.borderColor=active?'#1A3A5C':'#C0D4E8';
+  });
+  renderCustCharts();
+}
+
+function renderCustCharts(){
+  const all=(custData[custActiveEnt]||[]).filter(c=>(c.ist||c.budget)>0);
+  const total=all.length;
+  const d=all.slice(0,custViewLimit);
+  if(!d.length){dc('cCustBar');dc('cCustPct');return;}
+
+  // Update labels and subtitle
+  const lbl=custViewLimit>=999?'Alle '+total+' Kunden':('Top '+Math.min(custViewLimit,total)+' von '+total);
+  const el=document.getElementById('custChartLbl'); if(el)el.textContent=lbl;
+  const sub=document.getElementById('custChartSub');
+  if(sub)sub.textContent=custViewLimit<999&&total>custViewLimit?'('+( total-Math.min(custViewLimit,total))+' weitere nicht angezeigt)':'';
+  const tT=document.getElementById('cCustBarT'); if(tT)tT.textContent='IST Jan–Feb vs. Budget YTD — '+lbl+' (TEUR)';
+  const pT=document.getElementById('cCustPctT'); if(pT)pT.textContent='Abweichung IST vs. Budget YTD — '+lbl+' (%)';
+
+  const lbls   =d.map(c=>c.name.length>24?c.name.substring(0,22)+'…':c.name);
+  const istV   =d.map(c=>+((c.ist||0)/1e3).toFixed(1));
+  const ytdV   =d.map(c=>+((c.budYtd||Math.round((c.budget||0)*2/12))/1e3).toFixed(1));
+  const abwPctV=d.map(c=>{const ytd=c.budYtd||Math.round((c.budget||0)*2/12);return ytd?+(((c.ist||0)-ytd)/ytd*100).toFixed(1):0;});
+
+  // Dynamic height: 32px per bar + padding, min 280
+  const barH=Math.max(280, d.length*34+80);
+  const bw=document.getElementById('cCustBarWrap');  if(bw)bw.style.height=barH+'px';
+  const pw=document.getElementById('cCustPctWrap');  if(pw)pw.style.height=barH+'px';
+
+  const fontSize=d.length<=10?11:d.length<=20?10:9;
+
+  dc('cCustBar');
+  charts['cCustBar']=new Chart(document.getElementById('cCustBar'),{type:'bar',indexAxis:'y',
+    data:{labels:lbls,datasets:[
+      {label:'IST Jan–Feb (TEUR)',    data:istV, backgroundColor:'#2E6DA4',borderRadius:3,barPercentage:.4},
+      {label:'Budget YTD 2/12 (TEUR)', data:ytdV, backgroundColor:'#B5D4F4',borderRadius:3,barPercentage:.4},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:10}},
+        tooltip:{callbacks:{label:c=>' €'+c.parsed.x.toFixed(1)+'K'}}},
+      scales:{
+        x:{ticks:{font:{size:10},callback:v=>'€'+v+'K'},grid:{color:'rgba(0,0,0,.06)'}},
+        y:{ticks:{font:{size:fontSize},crossAlign:'far'},grid:{display:false}}
+      }}});
+
+  dc('cCustPct');
+  charts['cCustPct']=new Chart(document.getElementById('cCustPct'),{type:'bar',indexAxis:'y',
+    data:{labels:lbls,datasets:[{
+      label:'Abw. % vs. Budget YTD',
+      data:abwPctV,
+      backgroundColor:abwPctV.map(v=>v>=0?'#1E7145':v>=-10?'#C55A11':'#C00000'),
+      borderRadius:3,barPercentage:.55
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>' '+(c.parsed.x>=0?'+':'')+c.parsed.x.toFixed(1)+'% vs. Budget YTD'}}},
+      scales:{
+        x:{ticks:{font:{size:10},callback:v=>(v>=0?'+':'')+v+'%'},grid:{color:'rgba(0,0,0,.06)'}},
+        y:{ticks:{font:{size:fontSize},crossAlign:'far'},grid:{display:false}}
+      }}});
+}
+
+function renderCustTable(){
+  const d=custData[custActiveEnt]||[];
+  let h=`<thead><tr>
+    <th style="min-width:160px">Kunde</th>
+    <th class="r">IST Jan–Feb</th>
+    <th class="r">Budget YTD (2/12)</th>
+    <th class="r">Abw. abs.</th>
+    <th class="r">Abw. %</th>
+    <th class="r">Budget Gesamt 2026</th>
+    <th class="r">COGS% IST</th>
+    <th class="r">CM IST</th>
+    <th class="r">CM-Rate %</th>
+    <th>Status</th>
+  </tr></thead><tbody>`;
+  d.forEach((c,i)=>{
+    if(!c.ist&&!c.budget)return;
+    const ytd    =c.budYtd||Math.round((c.budget||0)*2/12);
+    const abw    =(c.ist||0)-ytd;
+    const abwPct =ytd?((abw/ytd)*100).toFixed(1)+'%':'—';
+    const cogsP  =c.ist?((c.cogs||0)/c.ist*100).toFixed(1):'—';
+    const cmVal  =c.cm!==undefined?c.cm:(c.ist-(c.cogs||0));
+    const cmP    =c.ist?(cmVal/c.ist*100).toFixed(1):'—';
+    const badge  =abw>=0?'<span class="badge-pos">▲ Über Plan</span>':abw>=-(ytd*0.1)?'<span class="badge-warn">~ Nahe Plan</span>':'<span class="badge-neg">▼ Unter Plan</span>';
+    h+=`<tr class="${abw>=0?'pos':'neg-row'}">
+      <td style="font-weight:500">${c.name}</td>
+      <td class="r">${fmt(c.ist||0)}</td>
+      <td class="r">${fmt(ytd)}</td>
+      <td class="r delta">${fmt(abw)}</td>
+      <td class="r delta">${abwPct}</td>
+      <td class="r" style="color:#888">${fmt(c.budget||0)}</td>
+      <td class="r ${parseFloat(cogsP)>40?'neg':''}">${cogsP}%</td>
+      <td class="r cgr">${fmt(cmVal)}</td>
+      <td class="r ${parseFloat(cmP)>=60?'cgr':'camb'}">${cmP}%</td>
+      <td>${badge}</td>
+    </tr>`;
+  });
+  const tIst=d.reduce((a,c)=>a+(c.ist||0),0);
+  const tYtd=d.reduce((a,c)=>a+(c.budYtd||Math.round((c.budget||0)*2/12)),0);
+  const tAbw=tIst-tYtd;
+  const tBudFY=d.reduce((a,c)=>a+(c.budget||0),0);
+  const tCogs=d.reduce((a,c)=>a+(c.cogs||0),0);
+  const tCm=d.reduce((a,c)=>a+(c.cm!==undefined?c.cm:(c.ist-(c.cogs||0))),0);
+  h+=`<tr class="tot">
+    <td><strong>Gesamt</strong></td>
+    <td class="r"><strong>${fmt(tIst)}</strong></td>
+    <td class="r"><strong>${fmt(tYtd)}</strong></td>
+    <td class="r ${tAbw>=0?'cgr':'crd'}"><strong>${fmt(tAbw)}</strong></td>
+    <td class="r ${tAbw>=0?'cgr':'crd'}"><strong>${tYtd?((tAbw/tYtd)*100).toFixed(1)+'%':'—'}</strong></td>
+    <td class="r" style="color:#888"><strong>${fmt(tBudFY)}</strong></td>
+    <td class="r neg"><strong>${tIst?(tCogs/tIst*100).toFixed(1)+'%':'—'}</strong></td>
+    <td class="r cgr"><strong>${fmt(tCm)}</strong></td>
+    <td class="r cgr"><strong>${tIst?(tCm/tIst*100).toFixed(1)+'%':'—'}</strong></td>
+    <td></td>
+  </tr>`;
+  document.getElementById('custTbl').innerHTML=h+'</tbody>';
+}
+
+function addCustomer(){
+  custData[custActiveEnt].push({name:'Neuer Kunde',ist:0,budget:0});
+  renderCustKpi();renderCustCharts();renderCustTable();
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB 3 — MATERIALKOSTENQUOTE
+// ══════════════════════════════════════════════════════════
+function renderMatPills(){
+  document.getElementById('matPills').innerHTML=matEntNames.map((n,i)=>
+    `<div class="pill${i===matActiveEnt?' on':''}" onclick="matSwitch(${i})">${ENT_SHORT[i]||n}</div>`).join('');
+  const sel=document.getElementById('matEntSel');
+  sel.innerHTML=matEntNames.map((n,i)=>`<option value="${i}"${i===matActiveEnt?' selected':''}>${n}</option>`).join('');
+  document.getElementById('matEntName').textContent=matEntNames[matActiveEnt]||'';
+}
+function matSwitch(i){matActiveEnt=i;renderMatPills();renderMatKpi();renderMatCharts();renderMatTable();}
+function matSelChange(){matActiveEnt=parseInt(document.getElementById('matEntSel').value);renderMatPills();renderMatKpi();renderMatCharts();renderMatTable();}
+
+function renderMatKpi(){
+  const d=matData[matActiveEnt]||[];
+  const totUms=d.reduce((a,c)=>a+(c.istUms||0),0);
+  const totMat=d.reduce((a,c)=>a+(c.istMat||0),0);
+  const istQ=totUms?((totMat/totUms)*100).toFixed(1):0;
+  const budQ=(d.reduce((a,c)=>a+(c.budgetQuote||0),0)/Math.max(d.length,1)).toFixed(1);
+  const abwPP=(istQ-budQ).toFixed(1);
+  document.getElementById('matKpi').innerHTML=[
+    {l:'Umsatz gesamt',v:fmt(totUms),s:'IST',c:'cbl'},
+    {l:'Materialkosten IST',v:fmt(totMat),s:'Gesamt',c:'cbl'},
+    {l:'MK-Quote IST',v:istQ+'%',s:'Ø alle Kunden',c:parseFloat(istQ)<=parseFloat(budQ)?'cgr':'crd'},
+    {l:'MK-Quote Budget',v:budQ+'%',s:'Ø Zielwert',c:'cbl'},
+    {l:'Abweichung',v:(abwPP>0?'+':'')+abwPP+' PP',s:'IST vs. Budget',c:parseFloat(abwPP)<=0?'cgr':'crd'},
+  ].map(k=>`<div class="kpi"><div class="kpi-l">${k.l}</div><div class="kpi-v ${k.c}">${k.v}</div><div class="kpi-s">${k.s}</div></div>`).join('');
+}
+
+function renderMatCharts(){
+  const d=matData[matActiveEnt]||[];
+  if(!d.length){dc('cMatBar');dc('cMatDev');return;}
+  const lbls=d.map(c=>c.name);
+  const istQ=d.map(c=>c.istUms?+((c.istMat/c.istUms)*100).toFixed(1):0);
+  const budQ=d.map(c=>c.budgetQuote||0);
+  const devPP=istQ.map((v,i)=>+(v-budQ[i]).toFixed(1));
+
+  dc('cMatBar');
+  charts['cMatBar']=new Chart(document.getElementById('cMatBar'),{type:'bar',
+    data:{labels:lbls,datasets:[
+      {label:'IST %',data:istQ,backgroundColor:istQ.map((v,i)=>v<=budQ[i]?'#1E7145':'#C00000'),borderRadius:3,barPercentage:.4},
+      {label:'Budget %',data:budQ,backgroundColor:'#B5D4F4',borderRadius:3,barPercentage:.4},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:12}},tooltip:{callbacks:{label:c=>' '+c.parsed.y.toFixed(1)+'%'}}},
+      scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.06)'},min:0}}}});
+
+  dc('cMatDev');
+  charts['cMatDev']=new Chart(document.getElementById('cMatDev'),{type:'bar',
+    data:{labels:lbls,datasets:[{data:devPP,backgroundColor:devPP.map(v=>v<=0?'#1E7145':'#C00000'),borderRadius:3,barPercentage:.5}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+(c.parsed.y>0?'+':'')+c.parsed.y.toFixed(1)+' PP'}}},
+      scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{font:{size:11},callback:v=>(v>0?'+':'')+v+' PP'},grid:{color:'rgba(0,0,0,.06)'}}}}});
+}
+
+function renderMatTable(){
+  const d=matData[matActiveEnt]||[];
+  let h=`<thead><tr><th>Kunde</th><th class="r">Umsatz IST</th><th class="r">Materialkosten IST</th><th class="r">MK-Quote IST</th><th class="r">Budget-Quote</th><th class="r">Abw. (PP)</th><th>Status</th><th>Aktion</th></tr></thead><tbody>`;
+  d.forEach((c,i)=>{
+    const istQ=c.istUms?+((c.istMat/c.istUms)*100).toFixed(1):0;
+    const dev=+(istQ-(c.budgetQuote||0)).toFixed(1);
+    const badge=dev<=0?`<span class="badge-pos">✓ Im Ziel</span>`:dev<=3?`<span class="badge-warn">~ Leicht über</span>`:`<span class="badge-neg">↑ Über Ziel</span>`;
+    h+=`<tr class="${dev<=0?'pos':'neg-row'}">
+      <td><input class="inp" style="text-align:left;width:110px" value="${c.name}" onchange="matData[${matActiveEnt}][${i}].name=this.value;renderMatCharts();renderMatTable();" /></td>
+      <td class="r"><input class="inp" value="${c.istUms||0}" onchange="matData[${matActiveEnt}][${i}].istUms=parseFloat(this.value)||0;renderMatKpi();renderMatCharts();renderMatTable();" /></td>
+      <td class="r"><input class="inp" value="${c.istMat||0}" onchange="matData[${matActiveEnt}][${i}].istMat=parseFloat(this.value)||0;renderMatKpi();renderMatCharts();renderMatTable();" /></td>
+      <td class="r ${dev<=0?'cgr':'crd'}"><strong>${istQ.toFixed(1)}%</strong></td>
+      <td class="r"><input class="inp" style="width:70px" value="${c.budgetQuote||0}" onchange="matData[${matActiveEnt}][${i}].budgetQuote=parseFloat(this.value)||0;renderMatKpi();renderMatCharts();renderMatTable();" /></td>
+      <td class="r delta">${dev>0?'+':''}${dev.toFixed(1)} PP</td>
+      <td>${badge}</td>
+      <td><button onclick="matData[${matActiveEnt}].splice(${i},1);renderMatKpi();renderMatCharts();renderMatTable();" style="font-size:11px;padding:2px 8px;border:1px solid #C0D4E8;border-radius:4px;cursor:pointer;background:#fff;color:#C00000;">✕</button></td>
+    </tr>`;
+  });
+  const totUms=d.reduce((a,c)=>a+(c.istUms||0),0),totMat=d.reduce((a,c)=>a+(c.istMat||0),0);
+  const totQ=totUms?((totMat/totUms)*100).toFixed(1):0;
+  const avgBud=d.length?(d.reduce((a,c)=>a+(c.budgetQuote||0),0)/d.length).toFixed(1):0;
+  const totDev=+(totQ-avgBud).toFixed(1);
+  h+=`<tr class="tot"><td><strong>Gesamt / Ø</strong></td><td class="r"><strong>${fmt(totUms)}</strong></td><td class="r"><strong>${fmt(totMat)}</strong></td>
+    <td class="r ${totDev<=0?'cgr':'crd'}"><strong>${totQ}%</strong></td><td class="r"><strong>${avgBud}%</strong></td>
+    <td class="r ${totDev<=0?'cgr':'crd'}"><strong>${totDev>0?'+':''}${totDev} PP</strong></td><td colspan="2"></td></tr>`;
+  document.getElementById('matTbl').innerHTML=h+'</tbody>';
+}
+
+function addMatCustomer(){
+  matData[matActiveEnt].push({name:'Neuer Kunde',istUms:0,istMat:0,budgetQuote:30});
+  renderMatKpi();renderMatCharts();renderMatTable();
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB 4 — 13-WOCHEN-CASHFLOW
+// ══════════════════════════════════════════════════════════
+function getWeekLabels(){
+  const now=new Date(); const labs=[];
+  for(let i=0;i<13;i++){
+    const d=new Date(now); d.setDate(d.getDate()+i*7);
+    const kw=getISOWeek(d);
+    labs.push('KW '+kw);
+  }
+  return labs;
+}
+function getISOWeek(d){
+  const dt=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  const day=dt.getUTCDay()||7;
+  dt.setUTCDate(dt.getUTCDate()+4-day);
+  const y=new Date(Date.UTC(dt.getUTCFullYear(),0,1));
+  return Math.ceil((((dt-y)/86400000)+1)/7);
+}
+const WEEK_LABELS=getWeekLabels();
+
+// ── Cashflow helpers ────────────────────────────────────────
+function isRealCf(ei){return ei===4;}  // index 4 = TTM Gruppe (real data)
+
+function getCfWeekLabels(ei){
+  if(isRealCf(ei))return CF_REAL_GRUPPE.weekLabels;
+  return CF_REAL_GRUPPE.weekLabels; // use same KW labels always
+}
+
+function getCfNetWeekly(ei){
+  if(isRealCf(ei))return CF_REAL_GRUPPE.cashflow;
+  const cats=cfData[ei]||[];
+  const net=Array(13).fill(0);
+  cats.forEach(cat=>cat.sub.forEach(row=>row.vals.forEach((v,i)=>{if(i<13)net[i]+=v;})));
+  return net;
+}
+function getCfOpening(ei){
+  if(isRealCf(ei))return CF_REAL_GRUPPE.opening;
+  return getCfCumulative(getCfNetWeekly(ei)).map((v,i)=>i===0?0:v);
+}
+function getCfClosing(ei){
+  if(isRealCf(ei))return CF_REAL_GRUPPE.closing;
+  const net=getCfNetWeekly(ei);
+  return getCfCumulative(net);
+}
+function getCfInflow(ei){
+  if(isRealCf(ei))return CF_REAL_GRUPPE.inflow;
+  return CF_REAL_GRUPPE.weekLabels.map((_,i)=>{
+    const cats=cfData[ei]||[];
+    return cats.filter(c=>c.cat==='Einzahlungen').flatMap(c=>c.sub).reduce((a,r)=>a+(r.vals[i]||0),0);
+  });
+}
+function getCfOutflow(ei){
+  if(isRealCf(ei))return CF_REAL_GRUPPE.outflow;
+  return CF_REAL_GRUPPE.weekLabels.map((_,i)=>{
+    const cats=cfData[ei]||[];
+    return cats.filter(c=>c.cat!=='Einzahlungen').flatMap(c=>c.sub).reduce((a,r)=>a+Math.abs(r.vals[i]||0),0);
+  });
+}
+function getCfCumulative(net){const cum=[];let s=0;net.forEach(v=>{s+=v;cum.push(+s.toFixed(2));});return cum;}
+
+function renderCfPills(){
+  const sel=document.getElementById('cfEntSel');
+  sel.innerHTML=cfEntNames.map((n,i)=>`<option value="${i}"${i===cfActiveEnt?' selected':''}>${n}</option>`).join('');
+}
+function cfSelChange(){cfActiveEnt=parseInt(document.getElementById('cfEntSel').value);renderCfAll();}
+
+function renderCfKpi(){
+  const ei=cfActiveEnt;
+  const d=isRealCf(ei)?CF_REAL_GRUPPE:null;
+  if(!d){
+    document.getElementById('cfKpi').innerHTML='<div class="kpi"><div class="kpi-l">Status</div><div class="kpi-v cbl">Demo-Daten</div><div class="kpi-s">Bitte Excel hochladen</div></div>';
+    return;
+  }
+  const totalIn=d.inflow.reduce((a,b)=>a+b,0);
+  const totalOut=d.outflow.reduce((a,b)=>a+b,0);
+  const netTotal=d.cashflow.reduce((a,b)=>a+b,0);
+  const opening=d.opening[0];
+  const closingEnd=d.closing[d.closing.length-1];
+  const minClosing=Math.min(...d.closing);
+  const minIdx=d.closing.indexOf(minClosing);
+  const minKw=d.weeks[minIdx]?d.weeks[minIdx].kw:'';
+  const minFrom=d.weeks[minIdx]?d.weeks[minIdx].from:'';
+  document.getElementById('cfKpi').innerHTML=[
+    {l:'Opening Balance',   v:'€ '+(opening/1000).toFixed(2)+' Mio.',           s:d.weeks[0].kw+' ('+d.weeks[0].from+')',     c:'cbl'},
+    {l:'Einzahlungen 13W',  v:'€ '+(totalIn/1000).toFixed(2)+' Mio.',           s:'Gesamt KW 13-25',                          c:'cgr'},
+    {l:'Auszahlungen 13W',  v:'€ '+(totalOut/1000).toFixed(2)+' Mio.',          s:'Gesamt KW 13-25',                          c:'crd'},
+    {l:'Net-Cashflow 13W',  v:(netTotal>=0?'+':'')+' € '+(Math.abs(netTotal)/1000).toFixed(2)+' Mio.', s:netTotal>=0?'Positiv':'Negativ', c:netTotal>=0?'cgr':'crd'},
+    {l:'Closing Balance',   v:'€ '+(closingEnd/1000).toFixed(2)+' Mio.',        s:'KW 25 ('+d.weeks[12].to+')',               c:closingEnd>=opening?'cgr':'camb'},
+    {l:'Liquiditaets-Min',  v:'€ '+(minClosing/1000).toFixed(2)+' Mio.',        s:'Engpass '+minKw+' ('+minFrom+')',          c:'camb'},
+  ].map(k=>`<div class="kpi"><div class="kpi-l">${k.l}</div><div class="kpi-v ${k.c}">${k.v}</div><div class="kpi-s">${k.s}</div></div>`).join('');
+}
+
+function renderCfCharts(){
+  const ei=cfActiveEnt;
+  const d=isRealCf(ei)?CF_REAL_GRUPPE:null;
+  const wlShort=d?d.weeks.map(w=>w.kw+' '+w.from):CF_REAL_GRUPPE.weeks.map(w=>w.kw);
+  const closing=d?d.closing:getCfCumulative(getCfNetWeekly(ei));
+  const inflow=d?d.inflow:getCfInflow(ei);
+  const outflow=d?d.outflow:getCfOutflow(ei);
+  const net=d?d.cashflow:getCfNetWeekly(ei);
+  const capex=d?d.detail.outflow.find(r=>r.label.includes('CAPEX'))?.vals||[]:[];
+
+  dc('cCfLine');
+  const lineDs=[
+    {label:'Closing Balance (TEUR)',data:closing,borderColor:'#2E6DA4',backgroundColor:'#2E6DA415',fill:true,tension:.35,
+     pointBackgroundColor:closing.map((v,i)=>v===Math.min(...closing)?'#C00000':'#2E6DA4'),
+     pointRadius:closing.map((v,i)=>v===Math.min(...closing)?7:3),borderWidth:2},
+    {label:'Opening Balance (TEUR)',data:d?d.opening:[],borderColor:'#888',backgroundColor:'transparent',
+     borderDash:[4,3],tension:.35,pointRadius:0,borderWidth:1.5},
+  ];
+  charts['cCfLine']=new Chart(document.getElementById('cCfLine'),{type:'line',
+    data:{labels:wlShort,datasets:lineDs},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{size:10},boxWidth:10}},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': € '+(c.parsed.y/1000).toFixed(2)+' Mio.'}}},
+      scales:{
+        x:{ticks:{font:{size:9},maxRotation:40,autoSkip:false},grid:{display:false}},
+        y:{ticks:{font:{size:10},callback:v=>'€'+(v/1000).toFixed(2)+'M'},grid:{color:'rgba(0,0,0,.06)'},
+           min:Math.floor(Math.min(...closing,...(d?d.opening:[]))*0.85/100)*100}
+      }}});
+
+  dc('cCfBar');
+  const barDs=[
+    {label:'Einzahlungen',  data:inflow.map(v=>+v.toFixed(1)),  backgroundColor:'#1E7145',borderRadius:2,barPercentage:.4},
+    {label:'Auszahlungen',  data:outflow.map(v=>+v.toFixed(1)), backgroundColor:'#C00000',borderRadius:2,barPercentage:.4},
+  ];
+  if(capex.length){
+    barDs.push({label:'davon CAPEX',data:capex.map(v=>+v.toFixed(1)),backgroundColor:'#C55A11',borderRadius:2,barPercentage:.4});
+  }
+  charts['cCfBar']=new Chart(document.getElementById('cCfBar'),{type:'bar',
+    data:{labels:wlShort,datasets:barDs},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{size:10},boxWidth:10}},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': € '+(c.parsed.y/1000).toFixed(2)+' Mio.'}}},
+      scales:{
+        x:{ticks:{font:{size:9},maxRotation:40,autoSkip:false},grid:{display:false}},
+        y:{ticks:{font:{size:10},callback:v=>'€'+(v/1000).toFixed(2)+'M'},grid:{color:'rgba(0,0,0,.06)'}}
+      }}});
+}
+
+function renderCfTable(){
+  const ei=cfActiveEnt;
+  const d=isRealCf(ei)?CF_REAL_GRUPPE:null;
+  if(!d){
+    document.getElementById('cfTbl').innerHTML='<tr><td colspan="15" style="padding:20px;text-align:center;color:#888">Bitte eine Cashflow-Excel Datei hochladen</td></tr>';
+    return;
+  }
+  const w=d.weeks;
+  const N=w.length;
+
+  // Header
+  let h=`<thead>
+    <tr>
+      <th style="min-width:220px;text-align:left">Position</th>
+      ${w.map((wk,i)=>`<th class="r" style="font-size:9px;padding:5px 6px">${wk.kw}<br><span style="color:#9DC3E6;font-weight:400">${wk.from}</span><br><span style="color:#9DC3E6;font-weight:400">${wk.to}</span></th>`).join('')}
+      <th class="r" style="background:#0C447C;color:#fff">Σ 13W</th>
+    </tr>
+  </thead><tbody>`;
+
+  function row(label, vals, cls, indent, bold, showZero){
+    const tot=vals.reduce((a,b)=>a+b,0);
+    const totCls=tot<0?'cf-neg':'cf-pos';
+    h+=`<tr class="${cls||''}">
+      <td style="padding-left:${indent||10}px;${bold?'font-weight:700':''}${cls==='cf-cat'?';background:#EBF3FB':''}">
+        ${bold?`<strong>${label}</strong>`:label}
+      </td>
+      ${vals.map(v=>{
+        const zero=v===0;
+        return `<td class="r" style="${zero&&!showZero?'color:#ccc':v<0?'color:#C00000':''}">
+          ${zero&&!showZero?'—':(v/1000).toFixed(2)}
+        </td>`;
+      }).join('')}
+      <td class="r ${totCls}" style="${bold?'font-weight:700':''}background:${cls==='cf-tot'?'#9DC3E6':cls==='cf-sub'?'#D6E4F0':'transparent'}">
+        ${bold?`<strong>${(tot/1000).toFixed(2)}</strong>`:(tot/1000).toFixed(2)}
+      </td>
+    </tr>`;
+  }
+
+  // Opening Balance
+  row('Liquide Mittel — Beginn der Periode (Mio. EUR)', d.opening, 'cf-sub', 10, true, true);
+
+  // INFLOW section
+  h+=`<tr class="cf-cat"><td colspan="${N+2}" style="background:#E1F5EE;color:#085041;font-weight:700;padding:7px 10px">▲ EINZAHLUNGEN</td></tr>`;
+  d.detail.inflow.forEach(r=>row(r.label, r.vals, '', 20, false, false));
+  row('Σ Einzahlungen', d.inflow, 'cf-sub', 10, true, true);
+
+  // OUTFLOW section
+  h+=`<tr class="cf-cat"><td colspan="${N+2}" style="background:#FCEBEB;color:#791F1F;font-weight:700;padding:7px 10px">▼ AUSZAHLUNGEN</td></tr>`;
+
+  const outGroups=[
+    {title:'Lieferantenzahlungen', rows: d.detail.outflow.filter(r=>r.label.includes('Lieferant'))},
+    {title:'Leasing & Miete',      rows: d.detail.outflow.filter(r=>r.label.includes('Leasing'))},
+    {title:'Personal',             rows: d.detail.outflow.filter(r=>r.label.includes('Personal')||r.label.includes('Gehält')||r.label.includes('Lohnabg')||r.label.includes('Fremd'))},
+    {title:'Steuern & Abgaben',    rows: d.detail.outflow.filter(r=>r.label.includes('Steuer'))},
+    {title:'Zinsen',               rows: d.detail.outflow.filter(r=>r.label.includes('Zinsen'))},
+    {title:'Sonstiges',            rows: d.detail.outflow.filter(r=>r.label.includes('Sonstiges'))},
+    {title:'CAPEX / Investitionen',rows: d.detail.outflow.filter(r=>r.label.includes('CAPEX'))},
+  ];
+
+  outGroups.forEach(g=>{
+    if(!g.rows.length)return;
+    const anyData=g.rows.some(r=>r.vals.some(v=>v!==0));
+    if(!anyData)return;
+    // Group subtotal
+    const gTotals=Array(N).fill(0);
+    g.rows.forEach(r=>r.vals.forEach((v,i)=>gTotals[i]+=v));
+    h+=`<tr><td style="padding-left:14px;font-weight:700;color:#1A3A5C">${g.title}</td>`;
+    gTotals.forEach(v=>h+=`<td class="r" style="${v===0?'color:#ccc':v>0?'color:#C00000':''}">${v===0?'—':(v/1000).toFixed(2)}</td>`);
+    const gTot=gTotals.reduce((a,b)=>a+b,0);
+    h+=`<td class="r cf-neg" style="font-weight:700"><strong>${(gTot/1000).toFixed(2)}</strong></td></tr>`;
+    // Sub-rows (indent)
+    if(g.rows.length>1){
+      g.rows.forEach(r=>{
+        if(!r.vals.some(v=>v!==0))return;
+        const indent=r.label.startsWith('  ')?32:24;
+        row(r.label.trim(), r.vals, '', indent, false, false);
+      });
+    }
+  });
+
+  row('Σ Auszahlungen', d.outflow, 'cf-sub', 10, true, true);
+
+  // Net CF
+  const netCls=d.cashflow.map(v=>v<0?'color:#C00000':'color:#1E7145');
+  h+=`<tr class="cf-tot"><td><strong>NET CASHFLOW (Cash Flow)</strong></td>`;
+  d.cashflow.forEach((v,i)=>h+=`<td class="r" style="font-weight:700;${v<0?'color:#C00000':'color:#1E7145'}">${(v/1000).toFixed(2)}</td>`);
+  const netTot=d.cashflow.reduce((a,b)=>a+b,0);
+  h+=`<td class="r" style="font-weight:700;background:#9DC3E6;${netTot<0?'color:#C00000':'color:#1E7145'}"><strong>${(netTot/1000).toFixed(2)}</strong></td></tr>`;
+
+  // Closing Balance — highlight minimum
+  const minClosing=Math.min(...d.closing);
+  h+=`<tr class="cf-tot"><td><strong>Liquide Mittel — Ende der Periode</strong></td>`;
+  d.closing.forEach(v=>{
+    const isMin=v===minClosing;
+    h+=`<td class="r" style="font-weight:700;${isMin?'background:#FAEEDA;color:#633806':''}">
+      ${isMin?'⚠ ':''}${(v/1000).toFixed(2)}
+    </td>`;
+  });
+  h+=`<td class="r" style="font-weight:700;background:#9DC3E6">${(d.closing[d.closing.length-1]/1000).toFixed(2)}</td></tr>`;
+
+  document.getElementById('cfTbl').innerHTML=h+'</tbody>';
+}
+
+function renderCfAll(){renderCfPills();renderCfKpi();renderCfCharts();renderCfTable();}
+
+function exportCfExcel(){
+  const ei=cfActiveEnt;
+  const cats=cfData[ei]||[];
+  const wb=XLSX.utils.book_new();
+  const hdr=['Position',...WEEK_LABELS,'Gesamt'];
+  const rows2=[hdr];
+  cats.forEach(cat=>{
+    rows2.push([cat.cat,...Array(14).fill('')]);
+    cat.sub.forEach(row=>{
+      const tot=row.vals.reduce((a,b)=>a+b,0);
+      rows2.push([row.l,...row.vals,tot]);
+    });
+  });
+  const net=getCfNetWeekly(ei);
+  const cum=getCfCumulative(net);
+  rows2.push(['Net-Cashflow',...net,net.reduce((a,b)=>a+b,0)]);
+  rows2.push(['Kumulierter Bestand',...cum,'']);
+  const ws=XLSX.utils.aoa_to_sheet(rows2);
+  ws['!cols']=[{wch:28},...Array(14).fill({wch:10})];
+  XLSX.utils.book_append_sheet(wb,ws,'13W-Cashflow');
+  XLSX.writeFile(wb,`TT_Medic_Cashflow_${cfEntNames[ei].split(' ')[0]}.xlsx`);
+}
+
+// ══════════════════════════════════════════════════════════
+// UPLOAD HELPERS
+// ══════════════════════════════════════════════════════════
+function readXLSX(file,cb){
+  const r=new FileReader();
+  r.onload=e=>{try{cb(XLSX.read(e.target.result,{type:'array'}),null);}catch(err){cb(null,err);}};
+  r.readAsArrayBuffer(file);
+}
+function setHint(tab,msg){const el=document.getElementById('uh'+tab);if(el)el.textContent=msg;}
+
+// ── PARSER 1: P&L ──────────────────────────────────────────
+function parseXLSX(file){
+  progSet(20,0);
+  readXLSX(file,(wb,err)=>{
+    if(err){progSet(100,0);setStatus('Fehler P&L: '+err.message,'err');return;}
+    progSet(60,0);
+    const kw=['guv','adj','management','konsol','gesamt'];
+    let sn=wb.SheetNames.find(s=>kw.some(k=>s.toLowerCase().includes(k)))||wb.SheetNames[0];
+    const raw=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+    let hdr=0;
+    for(let i=0;i<Math.min(5,raw.length);i++){if(raw[i].filter(c=>typeof c==='string'&&c.length>4).length>=3){hdr=i;break;}}
+    const eCols=[];
+    raw[hdr].forEach((v,ci)=>{if(ci>0&&typeof v==='string'&&v.trim().length>3)eCols.push({name:v.trim(),ci});});
+    const parsed=[];
+    for(let ri=hdr+1;ri<raw.length;ri++){
+      const row=raw[ri];const lbl=String(row[0]||'').trim();
+      if(!lbl||lbl.length<3)continue;
+      const vals=eCols.map(ec=>{const v=parseFloat(String(row[ec.ci]).replace(',','.'));return isNaN(v)?null:v;});
+      if(vals.some(v=>v!==null))parsed.push({l:lbl,v:vals});
+    }
+    plRows=parsed;plEntNames=eCols.map(e=>e.name);
+    plEntShort=plEntNames.map(n=>n.length>12?n.split(' ')[0]:n);
+    plActiveEnt=plEntNames.length-1;
+    setBadge(file.name);
+    setHint(0,'✓ "'+file.name+'" geladen · '+parsed.length+' Positionen · '+plEntNames.length+' Entitäten');
+    setStatus('P&L geladen: "'+file.name+'" — '+parsed.length+' Positionen, '+plEntNames.length+' Entitäten','ok');
+    progSet(100,0);renderPlAll();
+  });
+}
+
+// ── PARSER 2 & 3: Umsatz pro Kunde + Materialkostenquote ──
+// Exact format: Row 4 = header, Col C = BU (GO/RE/SÖ), Col D = Customer,
+// Col F = Product, Col J = UMSATZ, Col K = COGS%, Col M = Contribution Margin
+// Aggregates all 12 months per BU+Customer+Product
+
+const BU_TO_ENT = {
+  'GO':2,  // Hubertus Goller → index 2
+  'RE':3,  // Renggli AG      → index 3
+  'SÖ':4,  // Söllner AG      → index 4
+  'SO':4,
+  'LU':6,  // Lundbech        → index 6
+};
+
+function parseBudgetFile(file, onDone){
+  progSet(20,1);progSet(20,2);
+  readXLSX(file,(wb,err)=>{
+    if(err){progSet(100,1);progSet(100,2);setStatus('Fehler: '+err.message,'err');return;}
+    progSet(50,1);progSet(50,2);
+
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+
+    // Find header row: look for row containing "BU" and "UMSATZ"
+    let hdrRow=3; // default row 4 (0-indexed = 3)
+    for(let i=0;i<Math.min(10,raw.length);i++){
+      const r=raw[i].map(c=>String(c||'').toUpperCase());
+      if(r.includes('BU')&&(r.includes('UMSATZ')||r.includes('CUSTOMER'))){hdrRow=i;break;}
+    }
+    const hdrs=raw[hdrRow].map(c=>String(c||'').trim().toUpperCase());
+
+    // Map column indices from header names
+    const ci={
+      bu:      hdrs.indexOf('BU'),
+      customer:hdrs.findIndex(h=>h==='CUSTOMER'||h==='FINAL CUSTOMER'||h.includes('CUSTOMER')),
+      product: hdrs.findIndex(h=>h==='PRODUCT'||h.includes('PRODUCT')),
+      umsatz:  hdrs.findIndex(h=>h==='UMSATZ'),
+      cogs_pct:hdrs.findIndex(h=>h.includes('COGS %')||h.includes('COGS%')||h==='COGS % (BUD-WERT)'),
+      cogs:    hdrs.findIndex(h=>h==='COGS GESAMT'||h.includes('COGS GEST')),
+      cm:      hdrs.findIndex(h=>h==='CONTRIBUTION MARGIN'||h.includes('CONTRIBUTION')),
+    };
+
+    // Fallback to fixed positions matching confirmed structure
+    if(ci.bu<0)ci.bu=2;
+    if(ci.customer<0)ci.customer=3;
+    if(ci.product<0)ci.product=5;
+    if(ci.umsatz<0)ci.umsatz=9;
+    if(ci.cogs_pct<0)ci.cogs_pct=10;
+    if(ci.cogs<0)ci.cogs=11;
+    if(ci.cm<0)ci.cm=12;
+
+    // Aggregate: entIdx -> customerName -> {umsatz, cogs, cm, cogsSum, cogsCount}
+    const custAgg={};  // key: "entIdx|customerName"
+    const prodAgg={};  // key: "entIdx|customerName|product"
+
+    for(let ri=hdrRow+1;ri<raw.length;ri++){
+      const row=raw[ri];
+      const bu=String(row[ci.bu]||'').trim().toUpperCase();
+      const cust=String(row[ci.customer]||'').trim();
+      const prod=String(row[ci.product]||'').trim();
+      if(!bu||!cust)continue;
+
+      const ei=BU_TO_ENT[bu];
+      if(ei===undefined)continue;
+
+      const umsatz=parseFloat(row[ci.umsatz])||0;
+      const cogsPct=parseFloat(row[ci.cogs_pct])||0;
+      const cogs=parseFloat(row[ci.cogs])||0;
+      const cm=parseFloat(row[ci.cm])||0;
+
+      // Customer level
+      const ck=ei+'|'+cust;
+      if(!custAgg[ck])custAgg[ck]={ei,cust,umsatz:0,cogs:0,cm:0,cogsPctWSum:0};
+      custAgg[ck].umsatz+=umsatz;
+      custAgg[ck].cogs+=cogs;
+      custAgg[ck].cm+=cm;
+      custAgg[ck].cogsPctWSum+=cogsPct*Math.abs(umsatz);
+
+      // Product level
+      const pk=ei+'|'+cust+'|'+prod;
+      if(!prodAgg[pk])prodAgg[pk]={ei,cust,prod,umsatz:0,cogs:0,cm:0,cogsPct:cogsPct};
+      prodAgg[pk].umsatz+=umsatz;
+      prodAgg[pk].cogs+=cogs;
+      prodAgg[pk].cm+=cm;
+    }
+
+    // Build custData
+    const newCust=custEntNames.map(()=>[]);
+    Object.values(custAgg).forEach(({ei,cust,umsatz,cogs,cm,cogsPctWSum})=>{
+      if(ei<0||ei>=newCust.length)return;
+      const budgetCogsP=umsatz?cogsPctWSum/umsatz:0;
+      // For budget file: IST = budget values, budget = same (will be overwritten by IST upload later)
+      newCust[ei].push({
+        name:cust,
+        ist:Math.round(umsatz),
+        budget:Math.round(umsatz),  // budget = plan value from this file
+        cogs:Math.round(cogs),
+        cm:Math.round(cm),
+        cogsP:budgetCogsP,
+      });
+    });
+    newCust.forEach(arr=>arr.sort((a,b)=>b.budget-a.budget));
+
+    // Build matData from product aggregation
+    const newMat=matEntNames.map(()=>[]);
+    // Group by entity + customer for matData
+    const matCustAgg={};
+    Object.values(prodAgg).forEach(({ei,cust,prod,umsatz,cogs,cm,cogsPct})=>{
+      if(ei===undefined||ei<0)return;
+      const k=ei+'|'+cust;
+      if(!matCustAgg[k])matCustAgg[k]={ei,cust,umsatz:0,cogs:0,cogsPctWSum:0};
+      matCustAgg[k].umsatz+=umsatz;
+      matCustAgg[k].cogs+=cogs;
+      matCustAgg[k].cogsPctWSum+=cogsPct*Math.abs(umsatz);
+    });
+    Object.values(matCustAgg).forEach(({ei,cust,umsatz,cogs,cogsPctWSum})=>{
+      if(ei<0||ei>=newMat.length)return;
+      const avgCogsP=umsatz?cogsPctWSum/umsatz:0;
+      newMat[ei].push({
+        name:cust,
+        istUms:Math.round(umsatz),
+        istMat:Math.round(cogs),
+        budgetQuote:+(avgCogsP*100).toFixed(1),
+      });
+    });
+    newMat.forEach(arr=>arr.sort((a,b)=>b.istUms-a.istUms));
+
+    custData=newCust;
+    matData=newMat;
+    setBadge(file.name);
+
+    const totCust=newCust.reduce((a,b)=>a+b.length,0);
+    const totMat=newMat.reduce((a,b)=>a+b.length,0);
+    setHint(1,'✓ "'+file.name+'" geladen · '+totCust+' Kunden · BUs: GO=Goller, RE=Renggli, SÖ=Söllner');
+    setHint(2,'✓ "'+file.name+'" geladen · '+totMat+' Kunden · COGS-Quoten berechnet');
+    setStatus('Budget-Datei geladen: "'+file.name+'" — '+totCust+' Kunden, 3 Entitäten (GO/RE/SÖ)','ok');
+    progSet(100,1);progSet(100,2);
+    renderCustPills();renderCustKpi();renderCustCharts();renderCustTable();
+    renderMatPills();renderMatKpi();renderMatCharts();renderMatTable();
+    if(onDone)onDone();
+  });
+}
+
+// Public wrappers — same file feeds both Tab 2 and Tab 3
+function parseCustXLSX(file){parseBudgetFile(file,null);}
+function parseMatXLSX(file){parseBudgetFile(file,null);}
+
+// ── PARSER 4: 13-Wochen-Cashflow ───────────────────────────
+// Expected: 1 sheet per entity
+// Row 1 = KW-Headers (KW 1 .. KW 13), Col A = Position labels
+// Sections detected by bold or by known category keywords
+function parseCfXLSX(file){
+  progSet(20,3);
+  readXLSX(file,(wb,err)=>{
+    if(err){progSet(100,3);setStatus('Fehler Cashflow: '+err.message,'err');return;}
+    progSet(40,3);
+
+    const CF_CATS=['einzahlung','auszahlung','lieferant','personal','lohn','steuer','investition','finanzierung','kredit','zins'];
+    const CF_CAT_MAP={
+      'einzahlung':'Einzahlungen','kundenzahlung':'Einzahlungen','umsatzeingang':'Einzahlungen',
+      'lieferant':'Auszahlungen Lieferanten','material':'Auszahlungen Lieferanten','wareneinkauf':'Auszahlungen Lieferanten',
+      'personal':'Personalkosten','lohn':'Personalkosten','gehalt':'Personalkosten','sozial':'Personalkosten',
+      'steuer':'Steuern & Abgaben','ust':'Steuern & Abgaben','köst':'Steuern & Abgaben',
+      'investition':'Investitionen','anlage':'Investitionen','capex':'Investitionen',
+      'finanzierung':'Finanzierungen','kredit':'Finanzierungen','zins':'Finanzierungen','tilgung':'Finanzierungen',
+    };
+    const CAT_ORDER=['Einzahlungen','Auszahlungen Lieferanten','Personalkosten','Steuern & Abgaben','Investitionen','Finanzierungen'];
+
+    const newCf=cfEntNames.map(()=>null);
+
+    wb.SheetNames.forEach(sn=>{
+      // Match sheet name to entity
+      const snl=sn.toLowerCase();
+      let ei=cfEntNames.findIndex(n=>{
+        const nl=n.toLowerCase();
+        return snl.includes(nl.split(' ')[0])||nl.includes(snl.split(' ')[0]);
+      });
+      if(ei<0){
+        // Try partial match
+        ei=cfEntNames.findIndex(n=>snl.includes(n.toLowerCase().split(' ').slice(-1)[0]));
+      }
+      if(ei<0)return; // sheet not matched
+
+      const ws=wb.Sheets[sn];
+      const raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      if(!raw.length)return;
+
+      // Find header row (contains KW or week numbers)
+      let hdr=0;
+      for(let i=0;i<Math.min(5,raw.length);i++){
+        const row=raw[i];
+        const kwCount=row.filter(c=>String(c).toLowerCase().includes('kw')||
+          (typeof c==='number'&&c>=1&&c<=53)).length;
+        if(kwCount>=5){hdr=i;break;}
+      }
+
+      // Find 13 value columns
+      const valCols=[];
+      raw[hdr].forEach((v,ci)=>{
+        if(ci===0)return;
+        const s=String(v||'').toLowerCase();
+        if(s.includes('kw')||s.includes('week')||(typeof v==='number'&&v>=1&&v<=53)){
+          if(valCols.length<13)valCols.push(ci);
+        }
+      });
+      // Fallback: use cols 1..13
+      if(valCols.length<5)for(let c=1;c<=13;c++)valCols.push(c);
+      const use=valCols.slice(0,13);
+      while(use.length<13)use.push(use[use.length-1]+1);
+
+      // Build cat structure
+      const catMap={};
+      CAT_ORDER.forEach(c=>{catMap[c]={cat:c,sub:[]};});
+
+      let currentCat='Einzahlungen';
+      for(let ri=hdr+1;ri<raw.length;ri++){
+        const row=raw[ri];
+        const lbl=String(row[0]||'').trim();
+        if(!lbl)continue;
+        const lbll=lbl.toLowerCase();
+
+        // Check if this is a category header (no values or all zeros with keyword match)
+        const vals13=use.map(ci=>parseFloat(String(row[ci]||'0').replace(',','.'))||0);
+        const hasVals=vals13.some(v=>v!==0);
+        const isCatHdr=!hasVals&&Object.keys(CF_CAT_MAP).some(k=>lbll.includes(k));
+
+        if(isCatHdr||(!hasVals&&lbll.length>3&&!lbll.includes('summe')&&!lbll.includes('total')&&!lbll.includes('net'))){
+          // Try to map to a category
+          for(const [kw,cat] of Object.entries(CF_CAT_MAP)){
+            if(lbll.includes(kw)){currentCat=cat;break;}
+          }
+          continue;
+        }
+        if(!hasVals)continue;
+
+        // Map label to category
+        let assignedCat=currentCat;
+        for(const [kw,cat] of Object.entries(CF_CAT_MAP)){
+          if(lbll.includes(kw)){assignedCat=cat;break;}
+        }
+        if(!catMap[assignedCat])catMap[assignedCat]={cat:assignedCat,sub:[]};
+        catMap[assignedCat].sub.push({l:lbl,vals:vals13});
+      }
+
+      // Filter out empty categories, preserve order
+      const cfParsed=CAT_ORDER.map(c=>catMap[c]).filter(c=>c&&c.sub.length>0);
+      if(cfParsed.length>0)newCf[ei]=cfParsed;
+    });
+
+    // Fill unmatched entities with existing data
+    newCf.forEach((d,i)=>{if(!d)newCf[i]=cfData[i];});
+    const sheetsLoaded=newCf.filter((d,i)=>d!==cfData[i]).length;
+
+    cfData=newCf;
+    setBadge(file.name);
+    setHint(3,'✓ "'+file.name+'" geladen · '+wb.SheetNames.length+' Blätter · '+sheetsLoaded+' Entitäten erkannt');
+    setStatus('Cashflow geladen: "'+file.name+'" — '+wb.SheetNames.length+' Blätter, '+sheetsLoaded+' Entitäten zugeordnet','ok');
+    progSet(100,3);
+    renderCfAll();
+  });
+}
+
+// ── Demo loaders ───────────────────────────────────────────
+function loadDemo(){
+  plRows=DEMO_PL;plEntNames=ENT_NAMES;plEntShort=ENT_SHORT;plActiveEnt=7;
+  setBadge('TT Medic 2025/26');
+  document.getElementById('globalBadge').style.background='#1E7145';
+  setHint(0,'TT Medic Konzernabschluss 2025 — Umsatz & Budget 2026 eingebettet');
+  renderAll();
+}
+function loadDemoCust(){
+  custData=DEMO_CUST;custActiveEnt=2;
+  setHint(1,'Umsatz pro Kunde Budget 2026 & IST Jan–Feb eingebettet');
+  renderCustPills();renderCustKpi();renderCustCharts();renderCustTable();
+  setStatus('Demo-Kundendaten geladen','info');
+}
+function loadDemoMat(){
+  matData=DEMO_MAT;matActiveEnt=2;
+  setHint(2,'Materialkostenquoten Budget 2026 eingebettet');
+  renderMatPills();renderMatKpi();renderMatCharts();renderMatTable();
+  setStatus('Demo-Materialdaten geladen','info');
+}
+function loadDemoCf(){
+  cfData=ENT_SHORT.slice(0,7).map(()=>makeCfData());cfActiveEnt=2;
+  setHint(3,'13-Wochen-Cashflow TTM Gruppe KW 13–25 eingebettet');
+  renderCfAll();
+  setStatus('Demo-Cashflow geladen','info');
+}
+
+function setBadge(name){
+  const b=document.getElementById('globalBadge');
+  b.textContent=name.length>18?name.substring(0,16)+'…':name;
+  b.style.background='#1E7145';
+}
+
+function renderPlAll(){renderPlKpi();renderPlPills();renderPlCharts();renderPlTable();}
+function renderAll(){
+  renderPlAll();
+  renderCustPills();renderCustKpi();renderCustCharts();renderCustTable();
+  renderMatPills();renderMatKpi();renderMatCharts();renderMatTable();
+  renderCfAll();
+}
+
+// ══════════════════════════════════════════════════════════
+// EVENTS
+// ══════════════════════════════════════════════════════════
+document.getElementById('fi1').addEventListener('change',e=>{if(e.target.files[0])parseXLSX(e.target.files[0]);});
+document.getElementById('fi2').addEventListener('change',e=>{if(e.target.files[0])parseCustXLSX(e.target.files[0]);});
+document.getElementById('fi3').addEventListener('change',e=>{if(e.target.files[0])parseMatXLSX(e.target.files[0]);});
+document.getElementById('fi4').addEventListener('change',e=>{if(e.target.files[0])parseCfXLSX(e.target.files[0]);});
+
+// Drag & Drop per upload bar
+[0,1,2,3].forEach(i=>{
+  const el=document.getElementById('ub'+i);
+  if(!el)return;
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('dragover');});
+  el.addEventListener('dragleave',()=>el.classList.remove('dragover'));
+  el.addEventListener('drop',e=>{
+    e.preventDefault();el.classList.remove('dragover');
+    const f=e.dataTransfer.files[0];if(!f)return;
+    if(i===0)parseXLSX(f);
+    else if(i===1)parseCustXLSX(f);
+    else if(i===2)parseMatXLSX(f);
+    else parseCfXLSX(f);
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+document.getElementById('navDate').textContent='Stand: '+new Date().toLocaleDateString('de-AT');
+loadDemo();
+// Init customer + material with real embedded data
+loadDemoCust();
+loadDemoMat();
+// CF defaults to TTM Gruppe real data (index 4)
+cfActiveEnt=4;
+renderCfAll();
+</script>
+<!-- TAB 5 — CLAUDE AI -->
+<div class="panel" id="tab4"><div id="aiContent"></div></div>
+
+<div id="aiToast" style="position:fixed;bottom:20px;right:20px;z-index:9999;background:#1A3A5C;color:#fff;padding:12px 18px;border-radius:8px;font-size:12px;font-weight:600;border-left:4px solid #1E7145;box-shadow:0 4px 20px rgba(0,0,0,.3);transform:translateY(80px);opacity:0;transition:all .3s ease;max-width:340px;pointer-events:none;"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CLAUDE AI — GitHub Pages Polling
+// Make.com schreibt analysis.json ins GitHub Repo
+// Dashboard pollt alle 10 Sekunden
+// ══════════════════════════════════════════════════════════
+
+// KONFIGURATION — wird nach GitHub Setup automatisch gesetzt
+const GITHUB_USER = 'LucasHess';
+const GITHUB_REPO = 'tt-medic-dashboard';
+const ANALYSIS_FILE = 'analysis.json';
+const POLL_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/${ANALYSIS_FILE}?t=`;
+
+let aiHistory = [];
+try{ aiHistory = JSON.parse(localStorage.getItem('ttm_ai_history')||'[]'); }catch(e){}
+let lastTimestamp = localStorage.getItem('ttm_last_ts') || '';
+
+function renderAiTab(){
+  const el = document.getElementById('aiContent');
+  if(!el) return;
+  if(!aiHistory.length){
+    el.innerHTML=`<div style="text-align:center;padding:60px 20px;color:#607080;">
+      <div style="font-size:40px;margin-bottom:16px;">🤖</div>
+      <div style="font-size:16px;font-weight:700;color:#1A3A5C;margin-bottom:8px;">Warte auf erste P&L Analyse</div>
+      <div style="font-size:13px;line-height:1.7;">Lade eine P&L in deinen OneDrive Ordner hoch.<br>
+      Make.com triggert → Claude analysiert → Ergebnis erscheint hier automatisch.</div>
+      <div style="margin-top:20px;background:#EBF3FB;border-radius:8px;padding:14px 20px;display:inline-block;text-align:left;">
+        <div style="font-size:11px;font-weight:700;color:#2E6DA4;margin-bottom:6px;">Workflow</div>
+        <div style="font-size:12px;color:#607080;line-height:1.8;">
+          📁 OneDrive: <b>Automatisierung P&amp;L Claude</b><br>
+          ⚡ Make.com Scenario: <b>P&L → Claude → Dashboard</b><br>
+          🔄 Dashboard pollt alle 10 Sekunden
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+  const latest = aiHistory[0];
+  const d = latest.analyse||{};
+  const k = d.kpis||{};
+  const v = d.vorjahr||{};
+  const l = d.lbo||{};
+  const m = d.meta||{};
+  const fmtM = n=>'€ '+((n||0)/1000).toFixed(2)+'M';
+  const fmtK = n=>(n||0).toLocaleString('de-AT');
+  const abw  = n=>((n||0)>=0?'+':'')+((n||0).toFixed(1))+'%';
+
+  el.innerHTML=`
+    <div style="background:#EAF3DE;border:1px solid #C0DD97;border-radius:8px;padding:12px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap;">
+        <span style="background:#1E7145;color:#fff;padding:3px 10px;border-radius:4px;font-weight:700;font-size:11px;">✓ OneDrive</span>
+        <span style="color:#607080">›</span>
+        <span style="background:#1E7145;color:#fff;padding:3px 10px;border-radius:4px;font-weight:700;font-size:11px;">✓ Make.com</span>
+        <span style="color:#607080">›</span>
+        <span style="background:#1E7145;color:#fff;padding:3px 10px;border-radius:4px;font-weight:700;font-size:11px;">✓ Claude</span>
+        <span style="color:#607080">›</span>
+        <span style="background:#1E7145;color:#fff;padding:3px 10px;border-radius:4px;font-weight:700;font-size:11px;">✓ Dashboard</span>
+      </div>
+      <div style="font-size:11px;color:#607080;"><b>${latest.dateiname||'P&L Upload'}</b> · ${latest.timestamp||''}</div>
+    </div>
+    <div class="sec-lbl">Claude-Analyse — KPIs</div>
+    <div class="kpi-row" style="margin-bottom:16px;">
+      <div class="kpi"><div class="kpi-l">Umsatz</div><div class="kpi-v cbl">${fmtM(k.umsatz)}</div><div class="kpi-s ${(v.umsatz_abw_pct||0)>=0?'cgr':'crd'}">${abw(v.umsatz_abw_pct)} vs. Vorjahr</div></div>
+      <div class="kpi"><div class="kpi-l">EBITDA</div><div class="kpi-v cgr">${fmtM(k.ebitda)}</div><div class="kpi-s">${(k.ebitda_marge_pct||0).toFixed(1)}% Marge · Ziel: 19%</div></div>
+      <div class="kpi"><div class="kpi-l">EBIT</div><div class="kpi-v camb">${fmtM(k.ebit)}</div><div class="kpi-s ${(v.ebit_abw_pct||0)>=0?'cgr':'crd'}">${abw(v.ebit_abw_pct)} vs. Vorjahr</div></div>
+      <div class="kpi"><div class="kpi-l">FCF Schätzung</div><div class="kpi-v" style="color:#5B4DA8;">${fmtM(l.fcf_schaetzung)}</div><div class="kpi-s">Für Zukauf II</div></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-t">🤖 Claude Insights</div>
+        ${(d.insights||[]).map(i=>{
+          const bg={positiv:'#EAF3DE',negativ:'#FCEBEB',warnung:'#FAEEDA',info:'#EBF3FB'}[i.typ]||'#EBF3FB';
+          const bc={positiv:'#1E7145',negativ:'#C00000',warnung:'#C55A11',info:'#2E6DA4'}[i.typ]||'#2E6DA4';
+          return `<div style="display:flex;gap:10px;padding:10px 12px;border-radius:6px;background:${bg};margin-bottom:8px;border-left:3px solid ${bc};">
+            <div style="flex:1;">
+              <div style="font-size:12px;font-weight:700;color:${bc};margin-bottom:2px;">${i.titel}</div>
+              <div style="font-size:11px;color:#607080;line-height:1.5;">${i.beschreibung}</div>
+              ${i.handlung?`<div style="font-size:10px;color:#2E6DA4;margin-top:3px;font-weight:700;">→ ${i.handlung}</div>`:''}
+            </div></div>`;
+        }).join('')}
+      </div>
+      <div class="card" style="background:#EBF3FB;">
+        <div class="card-t" style="color:#2E6DA4;">LBO Relevanz — Exit 2033</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div style="background:#fff;border-radius:6px;padding:10px;border:1px solid #D6E4F0;">
+            <div style="font-size:10px;color:#607080;margin-bottom:4px;">FCF Schätzung</div>
+            <div style="font-size:22px;font-weight:700;color:#2E6DA4;">${fmtM(l.fcf_schaetzung)}</div>
+          </div>
+          <div style="background:#fff;border-radius:6px;padding:10px;border:1px solid #D6E4F0;">
+            <div style="font-size:10px;color:#607080;margin-bottom:4px;">EBITDA Zielerreichung</div>
+            <div style="font-size:22px;font-weight:700;color:${(l.ebitda_ziel_erreichung_pct||0)>=100?'#1E7145':'#C55A11'};">${l.ebitda_ziel_erreichung_pct||'—'}%</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#607080;line-height:1.6;font-style:italic;margin-bottom:10px;">${l.kommentar||'—'}</div>
+        <div style="background:#fff;border-radius:6px;padding:10px;border:1px solid #D6E4F0;">
+          <div style="font-size:13px;font-weight:700;color:#1A3A5C;">${m.unternehmen||'—'}</div>
+          <div style="font-size:12px;color:#607080;">${m.periode||'—'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="tcard" style="margin-top:14px;">
+      <div class="thead"><span class="thead-t">P&L Extraktion — ${m.unternehmen||''} ${m.periode||''}</span><span class="badge-pos">${latest.dateiname||''}</span></div>
+      <div class="tscroll"><table>
+        <thead><tr><th>Position</th><th class="r">Aktuell (€T)</th><th class="r">Abw. Vorjahr</th><th class="r">Marge %</th></tr></thead>
+        <tbody>
+          <tr><td>Umsatz</td><td class="r">${fmtK(k.umsatz)}</td><td class="r ${(v.umsatz_abw_pct||0)>=0?'':'neg'}">${abw(v.umsatz_abw_pct)}</td><td class="r">100%</td></tr>
+          <tr><td style="padding-left:18px;color:#607080;">— Materialkosten</td><td class="r neg">(${fmtK(k.materialkosten)})</td><td class="r">—</td><td class="r neg">${k.umsatz?(k.materialkosten/k.umsatz*100).toFixed(1)+'%':'—'}</td></tr>
+          <tr><td style="padding-left:18px;color:#607080;">— Personalkosten</td><td class="r neg">(${fmtK(k.personalkosten)})</td><td class="r">—</td><td class="r neg">${k.umsatz?(k.personalkosten/k.umsatz*100).toFixed(1)+'%':'—'}</td></tr>
+          <tr><td style="padding-left:18px;color:#607080;">— Sonstige</td><td class="r neg">(${fmtK(k.sonstige_kosten)})</td><td class="r">—</td><td class="r neg">${k.umsatz?(k.sonstige_kosten/k.umsatz*100).toFixed(1)+'%':'—'}</td></tr>
+          <tr class="sub"><td>= EBITDA</td><td class="r">${fmtK(k.ebitda)}</td><td class="r ${(v.ebitda_abw_pct||0)>=0?'':'neg'}">${abw(v.ebitda_abw_pct)}</td><td class="r cgr">${(k.ebitda_marge_pct||0).toFixed(1)}%</td></tr>
+          <tr class="tot"><td>= EBIT</td><td class="r">${fmtK(k.ebit)}</td><td class="r ${(v.ebit_abw_pct||0)>=0?'':'neg'}">${abw(v.ebit_abw_pct)}</td><td class="r">${(k.ebit_marge_pct||0).toFixed(1)}%</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    ${aiHistory.length>1?`
+    <div class="tcard" style="margin-top:14px;">
+      <div class="thead"><span class="thead-t">Upload-Verlauf</span></div>
+      <div class="tscroll"><table>
+        <thead><tr><th>Datei</th><th>Zeitpunkt</th><th class="r">Umsatz</th><th class="r">EBITDA</th><th class="r">Marge</th></tr></thead>
+        <tbody>${aiHistory.map(h=>`<tr>
+          <td>${h.dateiname||'—'}</td><td>${h.timestamp||'—'}</td>
+          <td class="r">${fmtM(h.analyse?.kpis?.umsatz)}</td>
+          <td class="r cgr">${fmtM(h.analyse?.kpis?.ebitda)}</td>
+          <td class="r cgr">${(h.analyse?.kpis?.ebitda_marge_pct||0).toFixed(1)}%</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`:''}
+  `;
+}
+
+// Pollt GitHub raw file alle 10 Sekunden
+async function pollGitHub(){
+  try{
+    const res = await fetch(POLL_URL + Date.now(), {cache:'no-store'});
+    if(!res.ok) return;
+    const data = await res.json();
+    if(!data.timestamp || data.timestamp === lastTimestamp) return;
+    lastTimestamp = data.timestamp;
+    localStorage.setItem('ttm_last_ts', lastTimestamp);
+    const analyse = typeof data.analyse==='string' ? JSON.parse(data.analyse) : data.analyse;
+    const entry = {dateiname: data.dateiname||'P&L Upload', timestamp: data.timestamp, analyse};
+    aiHistory.unshift(entry);
+    if(aiHistory.length>10) aiHistory.pop();
+    localStorage.setItem('ttm_ai_history', JSON.stringify(aiHistory));
+    document.getElementById('globalBadge').textContent = entry.dateiname;
+    document.getElementById('globalBadge').style.background = '#1E7145';
+    if(activeTab===4) renderAiTab();
+    const t = document.getElementById('aiToast');
+    t.textContent = '✓ Claude analysiert: ' + entry.dateiname;
+    t.style.transform='translateY(0)';t.style.opacity='1';
+    setTimeout(()=>{t.style.transform='translateY(80px)';t.style.opacity='0';},4000);
+  }catch(e){}
+}
+
+setInterval(pollGitHub, 10000);
+pollGitHub();
+renderAiTab();
+</script>
+</body>
+</html>
